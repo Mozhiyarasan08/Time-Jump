@@ -84,6 +84,124 @@ function drawScene() {
   context.ellipse(portalX, portalY, portalRadius * 0.68, portalRadius, 0, Math.PI, Math.PI * 2);
   context.stroke();
   context.shadowBlur = 0;
+
+  drawPlayer(width * 0.74, height * 0.94, Math.min(height / 550, 1.15));
+}
+
+function drawPlayer(x, baseline, scale) {
+  context.save();
+  context.translate(x, baseline);
+  context.scale(scale, scale);
+
+  context.fillStyle = "#0c112080";
+  context.beginPath();
+  context.ellipse(0, 0, 20, 5, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#303956";
+  context.beginPath();
+  context.moveTo(-10, -39);
+  context.lineTo(5, -42);
+  context.lineTo(12, -20);
+  context.lineTo(8, -5);
+  context.lineTo(1, -5);
+  context.lineTo(-1, -24);
+  context.lineTo(-8, -12);
+  context.lineTo(-8, -5);
+  context.lineTo(-16, -5);
+  context.lineTo(-15, -17);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#11182a";
+  context.beginPath();
+  context.moveTo(-16, -7);
+  context.lineTo(-8, -7);
+  context.lineTo(-7, -2);
+  context.lineTo(-19, -2);
+  context.closePath();
+  context.fill();
+  context.beginPath();
+  context.moveTo(1, -7);
+  context.lineTo(9, -7);
+  context.lineTo(13, -2);
+  context.lineTo(1, -2);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#344663";
+  context.beginPath();
+  context.roundRect(-17, -67, 13, 25, 4);
+  context.fill();
+  context.strokeStyle = "#73819d";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-11, -63);
+  context.lineTo(-10, -44);
+  context.stroke();
+
+  context.fillStyle = "#4cb9ae";
+  context.beginPath();
+  context.moveTo(-10, -69);
+  context.lineTo(6, -70);
+  context.lineTo(14, -48);
+  context.lineTo(8, -39);
+  context.lineTo(-10, -39);
+  context.lineTo(-15, -48);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#f4bc86";
+  context.beginPath();
+  context.moveTo(9, -65);
+  context.lineTo(15, -61);
+  context.lineTo(20, -51);
+  context.lineTo(17, -48);
+  context.lineTo(10, -56);
+  context.closePath();
+  context.fill();
+  context.beginPath();
+  context.moveTo(-12, -64);
+  context.lineTo(-18, -61);
+  context.lineTo(-23, -52);
+  context.lineTo(-20, -49);
+  context.lineTo(-13, -56);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#f08c69";
+  context.beginPath();
+  context.moveTo(-6, -72);
+  context.lineTo(4, -72);
+  context.lineTo(0, -63);
+  context.lineTo(-18, -55);
+  context.lineTo(-20, -59);
+  context.lineTo(-8, -66);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#efb98e";
+  context.beginPath();
+  context.arc(-1, -82, 9, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#25243a";
+  context.beginPath();
+  context.moveTo(-10, -82);
+  context.quadraticCurveTo(-10, -96, 1, -94);
+  context.quadraticCurveTo(10, -92, 8, -82);
+  context.lineTo(3, -86);
+  context.lineTo(-2, -84);
+  context.lineTo(-8, -78);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#34324d";
+  context.beginPath();
+  context.arc(2, -82, 1.1, 0, Math.PI * 2);
+  context.fill();
+
+  context.restore();
 }
 
 window.addEventListener("resize", drawScene);
