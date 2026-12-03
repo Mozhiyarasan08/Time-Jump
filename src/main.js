@@ -30,6 +30,8 @@ let isGrounded = true;
 let playerFacing = 1;
 let lastFrameTime = 0;
 let hasInitializedPlayer = false;
+let obstacleLayoutWidth = 0;
+const obstacles = [];
 
 function drawScene() {
   const { width, height } = canvas.getBoundingClientRect();
@@ -118,6 +120,19 @@ function drawScene() {
 
   const playerMargin = 24 * Math.min(height / 550, 1.15);
   playerX = Math.max(playerMargin, Math.min(playerX, width - playerMargin));
+  if (obstacles.length === 0) {
+    obstacles.push(
+      { x: width * 0.2, variant: 0 },
+      { x: width * 0.85, variant: 1 },
+      { x: width * 1.5, variant: 2 },
+    );
+  } else if (obstacleLayoutWidth > 0 && obstacleLayoutWidth !== width) {
+    const resizeRatio = width / obstacleLayoutWidth;
+    for (const obstacle of obstacles) {
+      obstacle.x *= resizeRatio;
+    }
+  }
+  obstacleLayoutWidth = width;
   renderScene();
 }
 
@@ -160,6 +175,16 @@ function renderFrame(timestamp = 0) {
     }
   }
 
+  const obstacleScale = Math.min(sceneHeight / 550, 1.15);
+  const obstacleSpeed = 220 * obstacleScale;
+  for (const obstacle of obstacles) {
+    obstacle.x -= obstacleSpeed * delta;
+    if (obstacle.x < -48 * obstacleScale) {
+      const lastObstacleX = Math.max(...obstacles.map(({ x }) => x));
+      obstacle.x = lastObstacleX + sceneWidth * 0.65;
+    }
+  }
+
   renderScene();
   window.requestAnimationFrame(renderFrame);
 }
@@ -169,8 +194,72 @@ function renderScene() {
   context.clearRect(0, 0, sceneWidth, sceneHeight);
   context.drawImage(backgroundCanvas, 0, 0, sceneWidth, sceneHeight);
   const groundY = sceneHeight * 0.94;
+  for (const obstacle of obstacles) {
+    drawObstacle(obstacle, groundY, scale);
+  }
   drawPlayerShadow(playerX, groundY, scale, jumpHeight);
   drawPlayer(playerX, groundY - jumpHeight, scale, playerFacing);
+}
+
+function drawObstacle(obstacle, groundY, scale) {
+  const x = obstacle.x;
+
+  context.save();
+  context.translate(x, groundY);
+  context.scale(scale, scale);
+
+  context.fillStyle = "#0c112080";
+  context.beginPath();
+  context.ellipse(0, 0, 26, 5, 0, 0, Math.PI * 2);
+  context.fill();
+
+  if (obstacle.variant === 1) {
+    context.fillStyle = "#533d69";
+    context.beginPath();
+    context.moveTo(-20, -3);
+    context.lineTo(-14, -25);
+    context.lineTo(-5, -12);
+    context.lineTo(1, -37);
+    context.lineTo(9, -15);
+    context.lineTo(17, -29);
+    context.lineTo(23, -3);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#d58c9b";
+    context.beginPath();
+    context.moveTo(-14, -25);
+    context.lineTo(-5, -12);
+    context.lineTo(1, -37);
+    context.lineTo(-1, -12);
+    context.closePath();
+    context.fill();
+  } else {
+    context.fillStyle = obstacle.variant === 2 ? "#665044" : "#414b65";
+    context.beginPath();
+    context.moveTo(-23, -3);
+    context.lineTo(-19, -20);
+    context.lineTo(-10, -29);
+    context.lineTo(-2, -24);
+    context.lineTo(7, -33);
+    context.lineTo(19, -23);
+    context.lineTo(24, -6);
+    context.lineTo(18, -2);
+    context.closePath();
+    context.fill();
+
+    context.strokeStyle = obstacle.variant === 2 ? "#f0ac70" : "#a8b4cf";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(-7, -23);
+    context.lineTo(-2, -15);
+    context.lineTo(-8, -8);
+    context.moveTo(9, -24);
+    context.lineTo(5, -17);
+    context.lineTo(12, -11);
+    context.stroke();
+  }
+
+  context.restore();
 }
 
 function drawPlayerShadow(x, groundY, scale, height) {
