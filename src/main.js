@@ -140,22 +140,44 @@ function drawScene() {
     hasInitializedPlayer = true;
   }
 
-  const playerMargin = 24 * Math.min(height / 550, 1.15);
-  playerX = Math.max(playerMargin, Math.min(playerX, width - playerMargin));
-  if (obstacles.length === 0) {
-    obstacles.push(
-      { x: width * 0.2, variant: 0, passedPlayer: true, hitThisPass: false },
-      { x: width * 0.85, variant: 1, passedPlayer: false, hitThisPass: false },
-      { x: width * 1.5, variant: 2, passedPlayer: false, hitThisPass: false },
-    );
-  } else if (obstacleLayoutWidth > 0 && obstacleLayoutWidth !== width) {
+  if (obstacleLayoutWidth > 0 && obstacleLayoutWidth !== width) {
     const resizeRatio = width / obstacleLayoutWidth;
+    playerX *= resizeRatio;
     for (const obstacle of obstacles) {
       obstacle.x *= resizeRatio;
     }
   }
+
+  const playerMargin = 24 * Math.min(height / 550, 1.15);
+  playerX = Math.max(playerMargin, Math.min(playerX, width - playerMargin));
+  if (obstacles.length === 0) {
+    const startingPositions = getStartingObstaclePositions();
+    const variants = [0, 1, 2];
+    for (let index = 0; index < startingPositions.length; index += 1) {
+      obstacles.push({
+        x: startingPositions[index],
+        variant: variants[index],
+        passedPlayer: index === 0,
+        hitThisPass: false,
+      });
+    }
+  }
   obstacleLayoutWidth = width;
   renderScene();
+}
+
+function getStartingObstaclePositions() {
+  const scale = Math.min(sceneHeight / 550, 1.15);
+  const speed = 220 * scale;
+  const collisionClearance = 47 * scale;
+  const firstApproach = playerX + collisionClearance + speed * 1.35;
+  const spacing = getObstacleSpacing(speed);
+
+  return [sceneWidth * 0.2, firstApproach, firstApproach + spacing];
+}
+
+function getObstacleSpacing(speed) {
+  return Math.max(sceneWidth * 0.65, speed * 3);
 }
 
 function renderFrame(timestamp = 0) {
@@ -208,11 +230,12 @@ function updateGame(delta) {
 
   const obstacleScale = Math.min(sceneHeight / 550, 1.15);
   const obstacleSpeed = 220 * obstacleScale;
+  const obstacleSpacing = getObstacleSpacing(obstacleSpeed);
   for (const obstacle of obstacles) {
     obstacle.x -= obstacleSpeed * delta;
     if (obstacle.x < -48 * obstacleScale) {
       const lastObstacleX = Math.max(...obstacles.map(({ x }) => x));
-      obstacle.x = lastObstacleX + sceneWidth * 0.65;
+      obstacle.x = lastObstacleX + obstacleSpacing;
       obstacle.passedPlayer = false;
       obstacle.hitThisPass = false;
     }
@@ -503,7 +526,7 @@ function restartGame() {
   playerFacing = 1;
   pressedKeys.clear();
 
-  const startingPositions = [sceneWidth * 0.2, sceneWidth * 0.85, sceneWidth * 1.5];
+  const startingPositions = getStartingObstaclePositions();
   for (let index = 0; index < obstacles.length; index += 1) {
     obstacles[index].x = startingPositions[index];
     obstacles[index].passedPlayer = index === 0;
