@@ -10,20 +10,45 @@ if (!context) {
   throw new Error("A 2D canvas context is not available.");
 }
 
+const backgroundCanvas = document.createElement("canvas");
+const backgroundContext = backgroundCanvas.getContext("2d");
+
+if (!backgroundContext) {
+  throw new Error("A 2D canvas context is not available for the background.");
+}
+
+const pressedKeys = new Set();
+const movementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "Space", "KeyA", "KeyD", "KeyW"]);
+let sceneWidth = 0;
+let sceneHeight = 0;
+let pixelRatio = 1;
+let playerX = 0;
+let playerVelocityX = 0;
+let jumpHeight = 0;
+let jumpVelocity = 0;
+let playerFacing = 1;
+let lastFrameTime = 0;
+let hasInitializedPlayer = false;
+
 function drawScene() {
   const { width, height } = canvas.getBoundingClientRect();
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  sceneWidth = width;
+  sceneHeight = height;
+  pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
+  backgroundCanvas.width = canvas.width;
+  backgroundCanvas.height = canvas.height;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  backgroundContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-  const sky = context.createLinearGradient(0, 0, 0, height);
+  const sky = backgroundContext.createLinearGradient(0, 0, 0, height);
   sky.addColorStop(0, "#11152e");
   sky.addColorStop(0.58, "#29294b");
   sky.addColorStop(1, "#e07b65");
-  context.fillStyle = sky;
-  context.fillRect(0, 0, width, height);
+  backgroundContext.fillStyle = sky;
+  backgroundContext.fillRect(0, 0, width, height);
 
   for (let index = 0; index < 90; index += 1) {
     const seed = Math.sin(index * 127.1) * 43758.5453;
@@ -32,38 +57,38 @@ function drawScene() {
     const y = ((index * 47.7) % (height * 0.62));
     const radius = index % 9 === 0 ? 1.6 : 0.8;
 
-    context.globalAlpha = 0.35 + (index % 5) * 0.12;
-    context.fillStyle = "#fff4d6";
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fill();
+    backgroundContext.globalAlpha = 0.35 + (index % 5) * 0.12;
+    backgroundContext.fillStyle = "#fff4d6";
+    backgroundContext.beginPath();
+    backgroundContext.arc(x, y, radius, 0, Math.PI * 2);
+    backgroundContext.fill();
   }
-  context.globalAlpha = 1;
+  backgroundContext.globalAlpha = 1;
 
   const horizon = height * 0.72;
-  context.fillStyle = "#20233f";
-  context.beginPath();
-  context.moveTo(0, horizon);
-  context.lineTo(width * 0.18, height * 0.52);
-  context.lineTo(width * 0.38, horizon);
-  context.lineTo(width * 0.61, height * 0.49);
-  context.lineTo(width * 0.84, horizon);
-  context.lineTo(width, height * 0.57);
-  context.lineTo(width, height);
-  context.lineTo(0, height);
-  context.closePath();
-  context.fill();
+  backgroundContext.fillStyle = "#20233f";
+  backgroundContext.beginPath();
+  backgroundContext.moveTo(0, horizon);
+  backgroundContext.lineTo(width * 0.18, height * 0.52);
+  backgroundContext.lineTo(width * 0.38, horizon);
+  backgroundContext.lineTo(width * 0.61, height * 0.49);
+  backgroundContext.lineTo(width * 0.84, horizon);
+  backgroundContext.lineTo(width, height * 0.57);
+  backgroundContext.lineTo(width, height);
+  backgroundContext.lineTo(0, height);
+  backgroundContext.closePath();
+  backgroundContext.fill();
 
-  const ground = context.createLinearGradient(0, horizon, 0, height);
+  const ground = backgroundContext.createLinearGradient(0, horizon, 0, height);
   ground.addColorStop(0, "#272744");
   ground.addColorStop(1, "#11182a");
-  context.fillStyle = ground;
-  context.fillRect(0, horizon, width, height - horizon);
+  backgroundContext.fillStyle = ground;
+  backgroundContext.fillRect(0, horizon, width, height - horizon);
 
   const portalX = width / 2;
   const portalY = height * 0.72;
   const portalRadius = Math.min(width * 0.19, height * 0.34);
-  const glow = context.createRadialGradient(
+  const glow = backgroundContext.createRadialGradient(
     portalX,
     portalY - portalRadius * 0.75,
     portalRadius * 0.12,
@@ -73,25 +98,81 @@ function drawScene() {
   );
   glow.addColorStop(0, "#f7b76b55");
   glow.addColorStop(1, "#f7b76b00");
-  context.fillStyle = glow;
-  context.fillRect(portalX - portalRadius * 2, portalY - portalRadius * 2, portalRadius * 4, portalRadius * 3);
+  backgroundContext.fillStyle = glow;
+  backgroundContext.fillRect(portalX - portalRadius * 2, portalY - portalRadius * 2, portalRadius * 4, portalRadius * 3);
 
-  context.lineWidth = 2;
-  context.strokeStyle = "#f4bb83";
-  context.shadowColor = "#ffb976";
-  context.shadowBlur = 24;
-  context.beginPath();
-  context.ellipse(portalX, portalY, portalRadius * 0.68, portalRadius, 0, Math.PI, Math.PI * 2);
-  context.stroke();
-  context.shadowBlur = 0;
+  backgroundContext.lineWidth = 2;
+  backgroundContext.strokeStyle = "#f4bb83";
+  backgroundContext.shadowColor = "#ffb976";
+  backgroundContext.shadowBlur = 24;
+  backgroundContext.beginPath();
+  backgroundContext.ellipse(portalX, portalY, portalRadius * 0.68, portalRadius, 0, Math.PI, Math.PI * 2);
+  backgroundContext.stroke();
+  backgroundContext.shadowBlur = 0;
 
-  drawPlayer(width * 0.74, height * 0.94, Math.min(height / 550, 1.15));
+  if (!hasInitializedPlayer) {
+    playerX = width * 0.74;
+    hasInitializedPlayer = true;
+  }
+
+  const playerMargin = 24 * Math.min(height / 550, 1.15);
+  playerX = Math.max(playerMargin, Math.min(playerX, width - playerMargin));
+  renderScene();
 }
 
-function drawPlayer(x, baseline, scale) {
+function renderFrame(timestamp = 0) {
+  const delta = Math.min((timestamp - lastFrameTime) / 1000, 1 / 30);
+  lastFrameTime = timestamp;
+
+  const scale = Math.min(sceneHeight / 550, 1.15);
+  const moveDirection =
+    Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
+    Number(pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"));
+  const maxSpeed = 260 * scale;
+  const acceleration = 1600 * scale;
+  const friction = 1800 * scale;
+
+  if (moveDirection !== 0) {
+    playerVelocityX = Math.max(-maxSpeed, Math.min(maxSpeed, playerVelocityX + moveDirection * acceleration * delta));
+    playerFacing = moveDirection;
+  } else if (playerVelocityX !== 0) {
+    const slowdown = friction * delta;
+    playerVelocityX = Math.abs(playerVelocityX) <= slowdown
+      ? 0
+      : playerVelocityX - Math.sign(playerVelocityX) * slowdown;
+  }
+
+  playerX += playerVelocityX * delta;
+  const playerMargin = 24 * scale;
+  if (playerX < playerMargin || playerX > sceneWidth - playerMargin) {
+    playerX = Math.max(playerMargin, Math.min(playerX, sceneWidth - playerMargin));
+    playerVelocityX = 0;
+  }
+
+  if (jumpHeight > 0 || jumpVelocity > 0) {
+    jumpVelocity -= 1500 * scale * delta;
+    jumpHeight += jumpVelocity * delta;
+    if (jumpHeight <= 0) {
+      jumpHeight = 0;
+      jumpVelocity = 0;
+    }
+  }
+
+  renderScene();
+  window.requestAnimationFrame(renderFrame);
+}
+
+function renderScene() {
+  const scale = Math.min(sceneHeight / 550, 1.15);
+  context.clearRect(0, 0, sceneWidth, sceneHeight);
+  context.drawImage(backgroundCanvas, 0, 0, sceneWidth, sceneHeight);
+  drawPlayer(playerX, sceneHeight * 0.94 - jumpHeight, scale, playerFacing);
+}
+
+function drawPlayer(x, baseline, scale, facing) {
   context.save();
   context.translate(x, baseline);
-  context.scale(scale, scale);
+  context.scale(scale * facing, scale);
 
   context.fillStyle = "#0c112080";
   context.beginPath();
@@ -204,5 +285,26 @@ function drawPlayer(x, baseline, scale) {
   context.restore();
 }
 
+function handleKeyDown(event) {
+  if (!movementKeys.has(event.code)) {
+    return;
+  }
+
+  event.preventDefault();
+  if ((event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") &&
+      !event.repeat && jumpHeight === 0 && jumpVelocity === 0) {
+    jumpVelocity = 560 * Math.min(sceneHeight / 550, 1.15);
+  }
+  pressedKeys.add(event.code);
+}
+
+function handleKeyUp(event) {
+  pressedKeys.delete(event.code);
+}
+
+window.addEventListener("keydown", handleKeyDown);
+window.addEventListener("keyup", handleKeyUp);
+window.addEventListener("blur", () => pressedKeys.clear());
 window.addEventListener("resize", drawScene);
 drawScene();
+window.requestAnimationFrame(renderFrame);
