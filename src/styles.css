@@ -119,25 +119,80 @@ h1 span {
   gap: 5px;
 }
 
-.collision-message {
+.game-over {
   position: absolute;
-  right: 20px;
-  bottom: 62px;
-  left: 20px;
-  width: fit-content;
-  margin: 0 auto;
-  padding: 9px 16px;
-  border: 1px solid #f08c6970;
-  border-radius: 999px;
-  background: #351c38d9;
-  color: #ffe0cc;
-  font-size: 0.9rem;
-  text-align: center;
-  box-shadow: 0 4px 24px #080b1980;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #0b1021d9;
+  backdrop-filter: blur(5px);
 }
 
-.collision-message[hidden] {
+.game-over[hidden] {
   display: none;
+}
+
+.game-over-card {
+  width: min(100%, 380px);
+  padding: 38px 28px;
+  border: 1px solid #ffffff30;
+  border-radius: 22px;
+  background: linear-gradient(155deg, #232b49, #151b30);
+  box-shadow: 0 24px 80px #05091499;
+  text-align: center;
+}
+
+.game-over-card .eyebrow {
+  margin-bottom: 12px;
+  font-size: 0.7rem;
+}
+
+.game-over-card h2 {
+  margin: 0;
+  font-size: clamp(2.4rem, 10vw, 3.5rem);
+  letter-spacing: -0.05em;
+}
+
+.final-score {
+  margin: 18px 0 24px;
+  color: #c4cce1;
+  font-size: 1.1rem;
+}
+
+.final-score span {
+  color: #f4bc86;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.restart-button {
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4bc86;
+  color: #1c2034;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.restart-button:hover {
+  transform: translateY(-2px);
+  background: #ffd2a5;
+}
+
+.restart-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+.restart-hint {
+  margin: 18px 0 0;
+  color: #9da9c9;
+  font-size: 0.8rem;
 }
 
 kbd {

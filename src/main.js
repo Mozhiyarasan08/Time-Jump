@@ -1,17 +1,27 @@
 const canvas = document.querySelector(".scene-canvas");
-const collisionMessage = document.querySelector(".collision-message");
 const scoreValue = document.querySelector("#score-value");
+const gameOverScreen = document.querySelector(".game-over");
+const finalScoreValue = document.querySelector("#final-score");
+const restartButton = document.querySelector(".restart-button");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("The scene canvas could not be found.");
 }
 
-if (!(collisionMessage instanceof HTMLElement)) {
-  throw new Error("The collision message could not be found.");
-}
-
 if (!(scoreValue instanceof HTMLElement)) {
   throw new Error("The score display could not be found.");
+}
+
+if (!(gameOverScreen instanceof HTMLElement)) {
+  throw new Error("The game-over screen could not be found.");
+}
+
+if (!(finalScoreValue instanceof HTMLElement)) {
+  throw new Error("The final score display could not be found.");
+}
+
+if (!(restartButton instanceof HTMLButtonElement)) {
+  throw new Error("The restart button could not be found.");
 }
 
 const context = canvas.getContext("2d");
@@ -29,7 +39,6 @@ if (!backgroundContext) {
 
 const pressedKeys = new Set();
 const movementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "Space", "KeyA", "KeyD", "KeyW"]);
-const collidingObstacles = new Set();
 let sceneWidth = 0;
 let sceneHeight = 0;
 let pixelRatio = 1;
@@ -42,9 +51,8 @@ let playerFacing = 1;
 let lastFrameTime = 0;
 let hasInitializedPlayer = false;
 let obstacleLayoutWidth = 0;
-let collisionFlash = 0;
-let collisionMessageTime = 0;
 let score = 0;
+let isGameOver = false;
 const obstacles = [];
 
 function drawScene() {
@@ -154,6 +162,15 @@ function renderFrame(timestamp = 0) {
   const delta = Math.min((timestamp - lastFrameTime) / 1000, 1 / 30);
   lastFrameTime = timestamp;
 
+  if (!isGameOver) {
+    updateGame(delta);
+  }
+
+  renderScene();
+  window.requestAnimationFrame(renderFrame);
+}
+
+function updateGame(delta) {
   const scale = Math.min(sceneHeight / 550, 1.15);
   const moveDirection =
     Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
@@ -201,16 +218,10 @@ function renderFrame(timestamp = 0) {
     }
   }
 
-  updateCollisions(delta, obstacleScale);
-  renderScene();
-  window.requestAnimationFrame(renderFrame);
+  updateCollisions(obstacleScale);
 }
 
-function updateCollisions(delta, scale) {
-  collisionFlash = Math.max(0, collisionFlash - delta);
-  collisionMessageTime = Math.max(0, collisionMessageTime - delta);
-  collisionMessage.hidden = collisionMessageTime === 0;
-
+function updateCollisions(scale) {
   const groundY = sceneHeight * 0.94;
   const playerBounds = {
     left: playerX - 23 * scale,
@@ -218,8 +229,6 @@ function updateCollisions(delta, scale) {
     top: groundY - jumpHeight - 96 * scale,
     bottom: groundY - jumpHeight - 2 * scale,
   };
-  const currentCollisions = new Set();
-
   for (const obstacle of obstacles) {
     const obstacleBounds = {
       left: obstacle.x - 24 * scale,
@@ -244,18 +253,9 @@ function updateCollisions(delta, scale) {
       continue;
     }
 
-    currentCollisions.add(obstacle);
     obstacle.hitThisPass = true;
-    if (!collidingObstacles.has(obstacle)) {
-      collisionFlash = 0.35;
-      collisionMessageTime = 1.2;
-      collisionMessage.hidden = false;
-    }
-  }
-
-  collidingObstacles.clear();
-  for (const obstacle of currentCollisions) {
-    collidingObstacles.add(obstacle);
+    endGame();
+    return;
   }
 }
 
@@ -263,10 +263,6 @@ function renderScene() {
   const scale = Math.min(sceneHeight / 550, 1.15);
   context.clearRect(0, 0, sceneWidth, sceneHeight);
   context.drawImage(backgroundCanvas, 0, 0, sceneWidth, sceneHeight);
-  if (collisionFlash > 0) {
-    context.fillStyle = `rgba(226, 80, 100, ${collisionFlash * 0.22})`;
-    context.fillRect(0, 0, sceneWidth, sceneHeight);
-  }
   const groundY = sceneHeight * 0.94;
   for (const obstacle of obstacles) {
     drawObstacle(obstacle, groundY, scale);
@@ -461,6 +457,16 @@ function drawPlayer(x, baseline, scale, facing) {
 }
 
 function handleKeyDown(event) {
+  if (isGameOver) {
+    const isRestartKey = event.code === "KeyR" ||
+      (event.code === "Enter" && event.target !== restartButton);
+    if (isRestartKey && !event.repeat) {
+      event.preventDefault();
+      restartGame();
+    }
+    return;
+  }
+
   if (!movementKeys.has(event.code)) {
     return;
   }
@@ -478,6 +484,39 @@ function handleKeyUp(event) {
   pressedKeys.delete(event.code);
 }
 
+function endGame() {
+  isGameOver = true;
+  pressedKeys.clear();
+  finalScoreValue.textContent = String(score);
+  gameOverScreen.hidden = false;
+  restartButton.focus();
+}
+
+function restartGame() {
+  score = 0;
+  scoreValue.textContent = "0";
+  playerX = sceneWidth * 0.74;
+  playerVelocityX = 0;
+  jumpHeight = 0;
+  jumpVelocity = 0;
+  isGrounded = true;
+  playerFacing = 1;
+  pressedKeys.clear();
+
+  const startingPositions = [sceneWidth * 0.2, sceneWidth * 0.85, sceneWidth * 1.5];
+  for (let index = 0; index < obstacles.length; index += 1) {
+    obstacles[index].x = startingPositions[index];
+    obstacles[index].passedPlayer = index === 0;
+    obstacles[index].hitThisPass = false;
+  }
+
+  isGameOver = false;
+  gameOverScreen.hidden = true;
+  restartButton.blur();
+  renderScene();
+}
+
+restartButton.addEventListener("click", restartGame);
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
 window.addEventListener("blur", () => pressedKeys.clear());

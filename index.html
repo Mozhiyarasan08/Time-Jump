@@ -23,9 +23,15 @@
         <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> Move</span>
         <span><kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd> Jump</span>
       </p>
-      <p class="collision-message" role="status" aria-live="polite" hidden>
-        Ouch! Jump over the obstacles.
-      </p>
+      <section class="game-over" role="dialog" aria-modal="true" aria-labelledby="game-over-title" hidden>
+        <div class="game-over-card">
+          <p class="eyebrow">The journey ends here</p>
+          <h2 id="game-over-title">Game Over</h2>
+          <p class="final-score">Score <span id="final-score">0</span></p>
+          <button class="restart-button" type="button">Play Again</button>
+          <p class="restart-hint">or press <kbd>R</kbd> to restart</p>
+        </div>
+      </section>
     </main>
   </body>
 </html>
