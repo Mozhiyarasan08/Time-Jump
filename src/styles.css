@@ -1,0 +1,66 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", sans-serif;
+  background: #10172a;
+  color: #f4f6ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+}
+
+.game-shell {
+  width: min(100%, 840px);
+}
+
+.game-header {
+  margin-bottom: 20px;
+}
+
+.eyebrow,
+.game-footer {
+  color: #9da9c9;
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 8px 0 0;
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  letter-spacing: -0.06em;
+}
+
+.game-stage {
+  min-height: 420px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #354264;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 100%, #293b67 0, transparent 55%),
+    linear-gradient(160deg, #1d2945, #151d33 65%);
+  box-shadow: 0 24px 80px #05091480;
+}
+
+.stage-message {
+  max-width: 28rem;
+  padding: 24px;
+  color: #c4cce1;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.game-footer {
+  margin-top: 16px;
+  font-size: 0.75rem;
+}
