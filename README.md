@@ -4,7 +4,12 @@ A small browser-based time-jump game.
 
 ## Run locally
 
-Open `index.html` in a modern web browser. This initial project scaffold has no build step or external dependencies.
+Open `index.html` in a modern web browser. The project has no build step or external dependencies.
+
+## Controls
+
+- Move left/right with the arrow keys or `A`/`D`.
+- Jump with `Space`, `W`, or the up arrow. The player follows a gravity-driven arc, lands back on the ground, and can jump again after landing.
 
 ## Project structure
 

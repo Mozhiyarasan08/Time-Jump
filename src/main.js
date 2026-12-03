@@ -26,6 +26,7 @@ let playerX = 0;
 let playerVelocityX = 0;
 let jumpHeight = 0;
 let jumpVelocity = 0;
+let isGrounded = true;
 let playerFacing = 1;
 let lastFrameTime = 0;
 let hasInitializedPlayer = false;
@@ -149,12 +150,13 @@ function renderFrame(timestamp = 0) {
     playerVelocityX = 0;
   }
 
-  if (jumpHeight > 0 || jumpVelocity > 0) {
+  if (!isGrounded) {
     jumpVelocity -= 1500 * scale * delta;
     jumpHeight += jumpVelocity * delta;
-    if (jumpHeight <= 0) {
+    if (jumpHeight <= 0 && jumpVelocity < 0) {
       jumpHeight = 0;
       jumpVelocity = 0;
+      isGrounded = true;
     }
   }
 
@@ -166,18 +168,28 @@ function renderScene() {
   const scale = Math.min(sceneHeight / 550, 1.15);
   context.clearRect(0, 0, sceneWidth, sceneHeight);
   context.drawImage(backgroundCanvas, 0, 0, sceneWidth, sceneHeight);
-  drawPlayer(playerX, sceneHeight * 0.94 - jumpHeight, scale, playerFacing);
+  const groundY = sceneHeight * 0.94;
+  drawPlayerShadow(playerX, groundY, scale, jumpHeight);
+  drawPlayer(playerX, groundY - jumpHeight, scale, playerFacing);
+}
+
+function drawPlayerShadow(x, groundY, scale, height) {
+  const shadowScale = Math.max(0.35, 1 - height / (180 * scale));
+
+  context.save();
+  context.translate(x, groundY);
+  context.scale(scale * shadowScale, scale * shadowScale);
+  context.fillStyle = `rgba(12, 17, 34, ${Math.max(0.2, 0.5 - height / (500 * scale))})`;
+  context.beginPath();
+  context.ellipse(0, 0, 20, 5, 0, 0, Math.PI * 2);
+  context.fill();
+  context.restore();
 }
 
 function drawPlayer(x, baseline, scale, facing) {
   context.save();
   context.translate(x, baseline);
   context.scale(scale * facing, scale);
-
-  context.fillStyle = "#0c112080";
-  context.beginPath();
-  context.ellipse(0, 0, 20, 5, 0, 0, Math.PI * 2);
-  context.fill();
 
   context.fillStyle = "#303956";
   context.beginPath();
@@ -292,7 +304,8 @@ function handleKeyDown(event) {
 
   event.preventDefault();
   if ((event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") &&
-      !event.repeat && jumpHeight === 0 && jumpVelocity === 0) {
+      !event.repeat && isGrounded) {
+    isGrounded = false;
     jumpVelocity = 560 * Math.min(sceneHeight / 550, 1.15);
   }
   pressedKeys.add(event.code);
