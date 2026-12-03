@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
-  font-family: "Segoe UI", sans-serif;
-  background: #10172a;
+  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+  background: #11152e;
   color: #f4f6ff;
 }
 
@@ -10,57 +10,81 @@
 }
 
 body {
-  min-width: 320px;
-  min-height: 100vh;
+  min-height: 100svh;
   margin: 0;
+}
+
+.title-screen {
+  position: relative;
   display: grid;
+  min-height: 100svh;
+  overflow: hidden;
   place-items: center;
-  padding: 32px 20px;
+  isolation: isolate;
+  background: #11152e;
 }
 
-.game-shell {
-  width: min(100%, 840px);
+.scene-canvas {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.game-header {
-  margin-bottom: 20px;
+.title-screen::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, #10152a66 0%, transparent 42%, #10152a44 100%);
+  content: "";
 }
 
-.eyebrow,
-.game-footer {
-  color: #9da9c9;
-  font-size: 0.9rem;
-  letter-spacing: 0.08em;
+.title-content {
+  width: min(100% - 40px, 760px);
+  margin-top: -12vh;
+  text-align: center;
+  text-shadow: 0 3px 28px #080b19b3;
+}
+
+.eyebrow {
+  margin: 0 0 18px;
+  color: #f5c99c;
+  font-size: clamp(0.7rem, 2vw, 0.9rem);
+  letter-spacing: clamp(0.08em, 0.65vw, 0.18em);
   text-transform: uppercase;
 }
 
 h1 {
-  margin: 8px 0 0;
-  font-size: clamp(2.5rem, 8vw, 4.5rem);
-  letter-spacing: -0.06em;
+  margin: 0;
+  font-size: clamp(3.5rem, 12vw, 8rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 0.95;
 }
 
-.game-stage {
-  min-height: 420px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #354264;
-  border-radius: 20px;
-  background:
-    radial-gradient(ellipse at 50% 100%, #293b67 0, transparent 55%),
-    linear-gradient(160deg, #1d2945, #151d33 65%);
-  box-shadow: 0 24px 80px #05091480;
+h1 span {
+  display: block;
+  color: #f4bc86;
 }
 
-.stage-message {
-  max-width: 28rem;
-  padding: 24px;
-  color: #c4cce1;
-  font-size: 1.1rem;
-  text-align: center;
+.tagline {
+  margin: 24px 0 0;
+  color: #e2dfeb;
+  font-size: clamp(1rem, 2.8vw, 1.35rem);
+  letter-spacing: 0.08em;
 }
 
-.game-footer {
-  margin-top: 16px;
-  font-size: 0.75rem;
+@media (max-height: 480px) {
+  .title-content {
+    margin-top: -4vh;
+  }
+
+  .eyebrow {
+    margin-bottom: 10px;
+  }
+
+  .tagline {
+    margin-top: 14px;
+  }
 }
