@@ -10,7 +10,7 @@ Open `index.html` in a modern web browser. The project has no build step or exte
 
 - Move left/right with the arrow keys or `A`/`D`.
 - Jump with `Space`, `W`, or the up arrow. The player follows a gravity-driven arc, lands back on the ground, and can jump again after landing.
-- Watch for the moving rocks and time shards crossing the ground.
+- Watch for the moving rocks and time shards crossing the ground. Touching one shows a brief warning; jump over them to avoid contact.
 
 ## Project structure
 

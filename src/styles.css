@@ -96,6 +96,27 @@ h1 span {
   gap: 5px;
 }
 
+.collision-message {
+  position: absolute;
+  right: 20px;
+  bottom: 62px;
+  left: 20px;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 9px 16px;
+  border: 1px solid #f08c6970;
+  border-radius: 999px;
+  background: #351c38d9;
+  color: #ffe0cc;
+  font-size: 0.9rem;
+  text-align: center;
+  box-shadow: 0 4px 24px #080b1980;
+}
+
+.collision-message[hidden] {
+  display: none;
+}
+
 kbd {
   min-width: 22px;
   padding: 3px 6px;

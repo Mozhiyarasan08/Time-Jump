@@ -1,7 +1,12 @@
 const canvas = document.querySelector(".scene-canvas");
+const collisionMessage = document.querySelector(".collision-message");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("The scene canvas could not be found.");
+}
+
+if (!(collisionMessage instanceof HTMLElement)) {
+  throw new Error("The collision message could not be found.");
 }
 
 const context = canvas.getContext("2d");
@@ -19,6 +24,7 @@ if (!backgroundContext) {
 
 const pressedKeys = new Set();
 const movementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "Space", "KeyA", "KeyD", "KeyW"]);
+const collidingObstacles = new Set();
 let sceneWidth = 0;
 let sceneHeight = 0;
 let pixelRatio = 1;
@@ -31,6 +37,8 @@ let playerFacing = 1;
 let lastFrameTime = 0;
 let hasInitializedPlayer = false;
 let obstacleLayoutWidth = 0;
+let collisionFlash = 0;
+let collisionMessageTime = 0;
 const obstacles = [];
 
 function drawScene() {
@@ -185,14 +193,63 @@ function renderFrame(timestamp = 0) {
     }
   }
 
+  updateCollisions(delta, obstacleScale);
   renderScene();
   window.requestAnimationFrame(renderFrame);
+}
+
+function updateCollisions(delta, scale) {
+  collisionFlash = Math.max(0, collisionFlash - delta);
+  collisionMessageTime = Math.max(0, collisionMessageTime - delta);
+  collisionMessage.hidden = collisionMessageTime === 0;
+
+  const groundY = sceneHeight * 0.94;
+  const playerBounds = {
+    left: playerX - 23 * scale,
+    right: playerX + 23 * scale,
+    top: groundY - jumpHeight - 96 * scale,
+    bottom: groundY - jumpHeight - 2 * scale,
+  };
+  const currentCollisions = new Set();
+
+  for (const obstacle of obstacles) {
+    const obstacleBounds = {
+      left: obstacle.x - 24 * scale,
+      right: obstacle.x + 24 * scale,
+      top: groundY - 38 * scale,
+      bottom: groundY,
+    };
+    const overlaps = playerBounds.left < obstacleBounds.right &&
+      playerBounds.right > obstacleBounds.left &&
+      playerBounds.top < obstacleBounds.bottom &&
+      playerBounds.bottom > obstacleBounds.top;
+
+    if (!overlaps) {
+      continue;
+    }
+
+    currentCollisions.add(obstacle);
+    if (!collidingObstacles.has(obstacle)) {
+      collisionFlash = 0.35;
+      collisionMessageTime = 1.2;
+      collisionMessage.hidden = false;
+    }
+  }
+
+  collidingObstacles.clear();
+  for (const obstacle of currentCollisions) {
+    collidingObstacles.add(obstacle);
+  }
 }
 
 function renderScene() {
   const scale = Math.min(sceneHeight / 550, 1.15);
   context.clearRect(0, 0, sceneWidth, sceneHeight);
   context.drawImage(backgroundCanvas, 0, 0, sceneWidth, sceneHeight);
+  if (collisionFlash > 0) {
+    context.fillStyle = `rgba(226, 80, 100, ${collisionFlash * 0.22})`;
+    context.fillRect(0, 0, sceneWidth, sceneHeight);
+  }
   const groundY = sceneHeight * 0.94;
   for (const obstacle of obstacles) {
     drawObstacle(obstacle, groundY, scale);
