@@ -1,5 +1,6 @@
 const canvas = document.querySelector(".scene-canvas");
 const collisionMessage = document.querySelector(".collision-message");
+const scoreValue = document.querySelector("#score-value");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("The scene canvas could not be found.");
@@ -7,6 +8,10 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 
 if (!(collisionMessage instanceof HTMLElement)) {
   throw new Error("The collision message could not be found.");
+}
+
+if (!(scoreValue instanceof HTMLElement)) {
+  throw new Error("The score display could not be found.");
 }
 
 const context = canvas.getContext("2d");
@@ -39,6 +44,7 @@ let hasInitializedPlayer = false;
 let obstacleLayoutWidth = 0;
 let collisionFlash = 0;
 let collisionMessageTime = 0;
+let score = 0;
 const obstacles = [];
 
 function drawScene() {
@@ -130,9 +136,9 @@ function drawScene() {
   playerX = Math.max(playerMargin, Math.min(playerX, width - playerMargin));
   if (obstacles.length === 0) {
     obstacles.push(
-      { x: width * 0.2, variant: 0 },
-      { x: width * 0.85, variant: 1 },
-      { x: width * 1.5, variant: 2 },
+      { x: width * 0.2, variant: 0, passedPlayer: true, hitThisPass: false },
+      { x: width * 0.85, variant: 1, passedPlayer: false, hitThisPass: false },
+      { x: width * 1.5, variant: 2, passedPlayer: false, hitThisPass: false },
     );
   } else if (obstacleLayoutWidth > 0 && obstacleLayoutWidth !== width) {
     const resizeRatio = width / obstacleLayoutWidth;
@@ -190,6 +196,8 @@ function renderFrame(timestamp = 0) {
     if (obstacle.x < -48 * obstacleScale) {
       const lastObstacleX = Math.max(...obstacles.map(({ x }) => x));
       obstacle.x = lastObstacleX + sceneWidth * 0.65;
+      obstacle.passedPlayer = false;
+      obstacle.hitThisPass = false;
     }
   }
 
@@ -219,6 +227,14 @@ function updateCollisions(delta, scale) {
       top: groundY - 38 * scale,
       bottom: groundY,
     };
+    if (!obstacle.passedPlayer && obstacleBounds.right < playerBounds.left) {
+      obstacle.passedPlayer = true;
+      if (!obstacle.hitThisPass) {
+        score += 1;
+        scoreValue.textContent = String(score);
+      }
+    }
+
     const overlaps = playerBounds.left < obstacleBounds.right &&
       playerBounds.right > obstacleBounds.left &&
       playerBounds.top < obstacleBounds.bottom &&
@@ -229,6 +245,7 @@ function updateCollisions(delta, scale) {
     }
 
     currentCollisions.add(obstacle);
+    obstacle.hitThisPass = true;
     if (!collidingObstacles.has(obstacle)) {
       collisionFlash = 0.35;
       collisionMessageTime = 1.2;
