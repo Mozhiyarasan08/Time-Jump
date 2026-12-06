@@ -65,6 +65,99 @@ body {
   display: none;
 }
 
+.audio-settings {
+  position: absolute;
+  top: 70px;
+  right: 24px;
+  z-index: 4;
+  color: #f4f6ff;
+  font-size: 0.82rem;
+}
+
+.audio-settings summary {
+  padding: 8px 13px;
+  border: 1px solid #ffffff36;
+  border-radius: 999px;
+  background: #10152ae0;
+  color: #f5c99c;
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+.audio-settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.audio-settings summary:focus-visible,
+.audio-panel button:focus-visible,
+.audio-volume-controls input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.audio-panel {
+  display: grid;
+  gap: 8px;
+  width: 230px;
+  margin-top: 8px;
+  padding: 13px;
+  border: 1px solid #ffffff36;
+  border-radius: 12px;
+  background: #10152af2;
+  box-shadow: 0 12px 32px #05091499;
+}
+
+.audio-panel label {
+  color: #c4cce1;
+  font-size: 0.75rem;
+}
+
+.audio-panel button {
+  min-width: 34px;
+  min-height: 32px;
+  border: 1px solid #ffffff36;
+  border-radius: 7px;
+  background: #202744;
+  color: #f4f6ff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.audio-panel button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.audio-mute-button {
+  justify-self: start;
+  padding: 5px 12px;
+}
+
+.audio-volume-controls {
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  align-items: center;
+  gap: 7px;
+}
+
+.audio-volume-controls input {
+  width: 100%;
+  accent-color: #f4bc86;
+}
+
+.audio-status {
+  min-height: 1.2em;
+  margin: 0;
+  color: #c4cce1;
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+
+.audio-status[data-state="error"] {
+  color: #ff9a9a;
+}
+
 .score-display span {
   margin-left: 5px;
   color: #fff;
@@ -623,6 +716,11 @@ kbd {
 }
 
 @media (max-width: 420px) {
+  .audio-settings {
+    top: 58px;
+    right: 12px;
+  }
+
   .score-display {
     top: 12px;
     right: 12px;

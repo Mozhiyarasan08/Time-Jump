@@ -32,11 +32,13 @@ The project has no build step. Without Supabase credentials, the game displays t
 - Earn a point each time an obstacle safely passes the player. The score and power-up status appear during the run.
 - Restart after a collision with the on-screen button, `R`, or `Enter`.
 - Dodge eight obstacle types: ground spikes, boxes, tall walls, flying drones, bobbing saws, spinning blades, animated fire, and falling rocks.
+- Game music plays during a run; jumps and collisions have sound effects. Open **Audio** to mute, adjust the volume slider, or use the `−`/`+` buttons. The audio preference is saved in this browser.
 
 ## Project structure
 
 - `index.html` — application entry point
 - `src/main.js` — game startup code
+- `src/audio.js` — synthesized game music, sound effects, and audio controls
 - `src/account.js` — registration, login, dashboard, and persistence
 - `src/supabase-config.js` — public Supabase project configuration
 - `src/styles.css` — page and game-stage styles

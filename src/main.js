@@ -1,4 +1,5 @@
 import { createAccountController } from "./account.js";
+import { gameAudio } from "./audio.js";
 
 const canvas = document.querySelector(".scene-canvas");
 const scoreValue = document.querySelector("#score-value");
@@ -1199,6 +1200,7 @@ function handleKeyDown(event) {
     isLyingDown = false;
     const jumpPower = event.code === "KeyX" ? 760 : 560;
     jumpVelocity = jumpPower * Math.min(sceneHeight / 550, 1.15);
+    gameAudio.playJump();
   }
   pressedKeys.add(event.code);
 }
@@ -1212,6 +1214,8 @@ function handleKeyUp(event) {
 
 function endGame() {
   isGameOver = true;
+  gameAudio.playCollision();
+  gameAudio.stopMusic();
   pressedKeys.clear();
   isLyingDown = false;
   finalScoreValue.textContent = String(score);
@@ -1273,6 +1277,7 @@ function startGame() {
   }
 
   resetRun();
+  gameAudio.startMusic();
   isGameStarted = true;
   titleContent.hidden = true;
   scoreDisplay.hidden = false;
@@ -1290,6 +1295,7 @@ function startGame() {
 }
 
 function returnToSetup() {
+  gameAudio.stopMusic();
   resetRun();
   isGameStarted = false;
   isGameOver = false;
@@ -1311,6 +1317,7 @@ function returnToSetup() {
 
 function restartGame() {
   resetRun();
+  gameAudio.startMusic();
   isGameStarted = true;
   isGameOver = false;
   gameOverScreen.hidden = true;

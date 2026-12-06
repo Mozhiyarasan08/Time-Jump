@@ -11,6 +11,19 @@
   <body>
     <main class="title-screen">
       <canvas class="scene-canvas" aria-hidden="true"></canvas>
+      <details class="audio-settings">
+        <summary>Audio</summary>
+        <div class="audio-panel">
+          <button class="audio-mute-button" id="audio-mute" type="button" aria-pressed="false">Mute</button>
+          <label for="audio-volume">Volume</label>
+          <div class="audio-volume-controls">
+            <button id="audio-volume-down" type="button" aria-label="Decrease volume">−</button>
+            <input id="audio-volume" type="range" min="0" max="100" step="5" value="40" aria-label="Volume">
+            <button id="audio-volume-up" type="button" aria-label="Increase volume">+</button>
+          </div>
+          <p class="audio-status" id="audio-status" role="status" aria-live="polite"></p>
+        </div>
+      </details>
       <p class="score-display" aria-live="polite" hidden>
         Score <span id="score-value">0</span>
       </p>
