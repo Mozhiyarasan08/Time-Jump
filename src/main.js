@@ -3,6 +3,8 @@ const scoreValue = document.querySelector("#score-value");
 const gameOverScreen = document.querySelector(".game-over");
 const finalScoreValue = document.querySelector("#final-score");
 const restartButton = document.querySelector(".restart-button");
+const thorButton = document.querySelector("#select-thor");
+const norseHeroButton = document.querySelector("#select-norse-hero");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("The scene canvas could not be found.");
@@ -24,6 +26,10 @@ if (!(restartButton instanceof HTMLButtonElement)) {
   throw new Error("The restart button could not be found.");
 }
 
+if (!(thorButton instanceof HTMLButtonElement) || !(norseHeroButton instanceof HTMLButtonElement)) {
+  throw new Error("The character selection controls could not be found.");
+}
+
 const context = canvas.getContext("2d");
 
 if (!context) {
@@ -39,6 +45,7 @@ if (!backgroundContext) {
 
 const pressedKeys = new Set();
 const movementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Space", "KeyA", "KeyD", "KeyW", "KeyX"]);
+const jumpKeys = new Set(["Space", "ArrowUp", "KeyW", "KeyX"]);
 let sceneWidth = 0;
 let sceneHeight = 0;
 let pixelRatio = 1;
@@ -46,9 +53,12 @@ let playerX = 0;
 let playerVelocityX = 0;
 let jumpHeight = 0;
 let jumpVelocity = 0;
+let jumpsRemaining = 2;
 let isGrounded = true;
 let playerFacing = 1;
 let isLyingDown = false;
+let runAnimationTime = 0;
+let selectedCharacter = "thor";
 let lastFrameTime = 0;
 let hasInitializedPlayer = false;
 let obstacleLayoutWidth = 0;
@@ -215,6 +225,10 @@ function updateGame(delta) {
       : playerVelocityX - Math.sign(playerVelocityX) * slowdown;
   }
 
+  if (Math.abs(playerVelocityX) > 20 && isGrounded && !isLyingDown) {
+    runAnimationTime += delta * (6 + Math.min(Math.abs(playerVelocityX) / maxSpeed, 1) * 2);
+  }
+
   playerX += playerVelocityX * delta;
   const playerMargin = 24 * scale;
   if (playerX < playerMargin || playerX > sceneWidth - playerMargin) {
@@ -229,6 +243,7 @@ function updateGame(delta) {
       jumpHeight = 0;
       jumpVelocity = 0;
       isGrounded = true;
+      jumpsRemaining = 2;
     }
   }
 
@@ -306,7 +321,16 @@ function renderScene() {
     drawObstacle(obstacle, groundY, scale);
   }
   drawPlayerShadow(playerX, groundY, scale, jumpHeight);
-  drawPlayer(playerX, groundY - jumpHeight, scale, playerFacing, isLyingDown);
+  drawPlayer(
+    playerX,
+    groundY - jumpHeight,
+    scale,
+    playerFacing,
+    isLyingDown,
+    Math.abs(playerVelocityX) > 20 && isGrounded,
+    runAnimationTime,
+    selectedCharacter,
+  );
 }
 
 function getObstacleBounds(obstacle, groundY, scale) {
@@ -647,54 +671,89 @@ function drawPlayerShadow(x, groundY, scale, height) {
   context.restore();
 }
 
-function drawPlayer(x, baseline, scale, facing, lyingDown) {
+function drawPlayer(x, baseline, scale, facing, lyingDown, isRunning, animationTime, character) {
+  const isThor = character === "thor";
+  const colors = isThor
+    ? {
+      cape: "#a94350",
+      pants: "#34435c",
+      pack: "#394c66",
+      armor: "#3d7890",
+      trim: "#e7bd69",
+      skin: "#efb98e",
+      hair: "#bd874b",
+    }
+    : {
+      cape: "#8a6748",
+      pants: "#414256",
+      pack: "#64523e",
+      armor: "#586d4c",
+      trim: "#d3b36b",
+      skin: "#c98f6c",
+      hair: "#322b3c",
+    };
+  const stride = isRunning && !lyingDown ? Math.sin(animationTime) * 6 : 0;
+  const armSwing = isRunning && !lyingDown ? Math.sin(animationTime) * 7 : 0;
+  const bob = isRunning && !lyingDown ? Math.abs(Math.sin(animationTime)) * 2 : 0;
+
   context.save();
-  context.translate(x, baseline);
+  context.translate(x, baseline - bob);
   context.scale(scale * facing * (lyingDown ? 1.35 : 1), scale * (lyingDown ? 0.5 : 1));
 
-  context.fillStyle = "#303956";
+  context.fillStyle = colors.cape;
+  context.beginPath();
+  context.moveTo(-10, -67);
+  context.lineTo(7, -68);
+  context.lineTo(17, -45);
+  context.lineTo(12, -22);
+  context.lineTo(-17, -27);
+  context.lineTo(-20, -50);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = colors.pants;
   context.beginPath();
   context.moveTo(-10, -39);
   context.lineTo(5, -42);
   context.lineTo(12, -20);
   context.lineTo(8, -5);
-  context.lineTo(1, -5);
-  context.lineTo(-1, -24);
-  context.lineTo(-8, -12);
-  context.lineTo(-8, -5);
-  context.lineTo(-16, -5);
+  context.lineTo(1 + stride, -5);
+  context.lineTo(-1 + stride, -24);
+  context.lineTo(-8 - stride, -12);
+  context.lineTo(-8 - stride, -5);
+  context.lineTo(-16 - stride, -5);
   context.lineTo(-15, -17);
   context.closePath();
   context.fill();
 
   context.fillStyle = "#11182a";
   context.beginPath();
-  context.moveTo(-16, -7);
-  context.lineTo(-8, -7);
-  context.lineTo(-7, -2);
-  context.lineTo(-19, -2);
+  context.moveTo(-16 - stride, -7);
+  context.lineTo(-8 - stride, -7);
+  context.lineTo(-7 - stride, -2);
+  context.lineTo(-19 - stride, -2);
   context.closePath();
   context.fill();
   context.beginPath();
-  context.moveTo(1, -7);
-  context.lineTo(9, -7);
-  context.lineTo(13, -2);
-  context.lineTo(1, -2);
+  context.moveTo(1 + stride, -7);
+  context.lineTo(9 + stride, -7);
+  context.lineTo(13 + stride, -2);
+  context.lineTo(1 + stride, -2);
   context.closePath();
   context.fill();
 
-  context.fillStyle = "#344663";
+  context.fillStyle = colors.pack;
   context.beginPath();
   context.roundRect(-17, -67, 13, 25, 4);
   context.fill();
-  context.strokeStyle = "#73819d";
+  context.strokeStyle = colors.trim;
   context.lineWidth = 2;
   context.beginPath();
   context.moveTo(-11, -63);
   context.lineTo(-10, -44);
   context.stroke();
 
-  context.fillStyle = "#4cb9ae";
+  context.fillStyle = colors.armor;
   context.beginPath();
   context.moveTo(-10, -69);
   context.lineTo(6, -70);
@@ -705,41 +764,50 @@ function drawPlayer(x, baseline, scale, facing, lyingDown) {
   context.closePath();
   context.fill();
 
-  context.fillStyle = "#f4bc86";
+  context.strokeStyle = colors.trim;
+  context.lineWidth = 3;
+  context.beginPath();
+  context.moveTo(-8, -67);
+  context.lineTo(2, -43);
+  context.moveTo(-3, -56);
+  context.lineTo(7, -59);
+  context.stroke();
+
+  context.fillStyle = colors.skin;
   context.beginPath();
   context.moveTo(9, -65);
-  context.lineTo(15, -61);
-  context.lineTo(20, -51);
-  context.lineTo(17, -48);
+  context.lineTo(15 + armSwing, -61);
+  context.lineTo(20 + armSwing, -51);
+  context.lineTo(17 + armSwing, -48);
   context.lineTo(10, -56);
   context.closePath();
   context.fill();
   context.beginPath();
   context.moveTo(-12, -64);
-  context.lineTo(-18, -61);
-  context.lineTo(-23, -52);
-  context.lineTo(-20, -49);
+  context.lineTo(-18 - armSwing, -61);
+  context.lineTo(-23 - armSwing, -52);
+  context.lineTo(-20 - armSwing, -49);
   context.lineTo(-13, -56);
   context.closePath();
   context.fill();
 
-  context.fillStyle = "#f08c69";
+  context.fillStyle = colors.trim;
   context.beginPath();
   context.moveTo(-6, -72);
   context.lineTo(4, -72);
   context.lineTo(0, -63);
-  context.lineTo(-18, -55);
-  context.lineTo(-20, -59);
+  context.lineTo(-18 - armSwing, -55);
+  context.lineTo(-20 - armSwing, -59);
   context.lineTo(-8, -66);
   context.closePath();
   context.fill();
 
-  context.fillStyle = "#efb98e";
+  context.fillStyle = colors.skin;
   context.beginPath();
   context.arc(-1, -82, 9, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = "#25243a";
+  context.fillStyle = colors.hair;
   context.beginPath();
   context.moveTo(-10, -82);
   context.quadraticCurveTo(-10, -96, 1, -94);
@@ -755,7 +823,41 @@ function drawPlayer(x, baseline, scale, facing, lyingDown) {
   context.arc(2, -82, 1.1, 0, Math.PI * 2);
   context.fill();
 
+  if (isThor) {
+    context.strokeStyle = "#80563a";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(17 + armSwing, -50);
+    context.lineTo(25 + armSwing, -38);
+    context.stroke();
+    context.fillStyle = "#c8d7e5";
+    context.strokeStyle = colors.trim;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.roundRect(18 + armSwing, -62, 17, 12, 3);
+    context.fill();
+    context.stroke();
+  } else {
+    context.fillStyle = "#76563d";
+    context.strokeStyle = colors.trim;
+    context.lineWidth = 2;
+    context.beginPath();
+    context.arc(22 + armSwing, -57, 12, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.fillStyle = colors.trim;
+    context.beginPath();
+    context.arc(22 + armSwing, -57, 4, 0, Math.PI * 2);
+    context.fill();
+  }
+
   context.restore();
+}
+
+function selectCharacter(character) {
+  selectedCharacter = character;
+  thorButton.setAttribute("aria-pressed", String(character === "thor"));
+  norseHeroButton.setAttribute("aria-pressed", String(character === "norse"));
 }
 
 function handleKeyDown(event) {
@@ -777,14 +879,12 @@ function handleKeyDown(event) {
   if (event.code === "ArrowDown" && isGrounded) {
     isLyingDown = true;
   }
-  if (!event.repeat && isGrounded) {
-    if (event.code === "KeyX") {
-      isGrounded = false;
-      jumpVelocity = 760 * Math.min(sceneHeight / 550, 1.15);
-    } else if (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") {
-      isGrounded = false;
-      jumpVelocity = 560 * Math.min(sceneHeight / 550, 1.15);
-    }
+  if (!event.repeat && jumpKeys.has(event.code) && jumpsRemaining > 0) {
+    jumpsRemaining -= 1;
+    isGrounded = false;
+    isLyingDown = false;
+    const jumpPower = event.code === "KeyX" ? 760 : 560;
+    jumpVelocity = jumpPower * Math.min(sceneHeight / 550, 1.15);
   }
   pressedKeys.add(event.code);
 }
@@ -812,9 +912,11 @@ function restartGame() {
   playerVelocityX = 0;
   jumpHeight = 0;
   jumpVelocity = 0;
+  jumpsRemaining = 2;
   isGrounded = true;
   playerFacing = 1;
   isLyingDown = false;
+  runAnimationTime = 0;
   pressedKeys.clear();
 
   const startingPositions = getStartingObstaclePositions();
@@ -836,6 +938,8 @@ function restartGame() {
   renderScene();
 }
 
+thorButton.addEventListener("click", () => selectCharacter("thor"));
+norseHeroButton.addEventListener("click", () => selectCharacter("norse"));
 restartButton.addEventListener("click", restartGame);
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
