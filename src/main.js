@@ -38,7 +38,7 @@ if (!backgroundContext) {
 }
 
 const pressedKeys = new Set();
-const movementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "Space", "KeyA", "KeyD", "KeyW"]);
+const movementKeys = new Set(["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Space", "KeyA", "KeyD", "KeyW", "KeyX"]);
 let sceneWidth = 0;
 let sceneHeight = 0;
 let pixelRatio = 1;
@@ -48,6 +48,7 @@ let jumpHeight = 0;
 let jumpVelocity = 0;
 let isGrounded = true;
 let playerFacing = 1;
+let isLyingDown = false;
 let lastFrameTime = 0;
 let hasInitializedPlayer = false;
 let obstacleLayoutWidth = 0;
@@ -152,7 +153,7 @@ function drawScene() {
   playerX = Math.max(playerMargin, Math.min(playerX, width - playerMargin));
   if (obstacles.length === 0) {
     const startingPositions = getStartingObstaclePositions();
-    const variants = [0, 1, 2];
+    const variants = [0, 1, 2, 3];
     for (let index = 0; index < startingPositions.length; index += 1) {
       obstacles.push({
         x: startingPositions[index],
@@ -167,13 +168,12 @@ function drawScene() {
 }
 
 function getStartingObstaclePositions() {
-  const scale = Math.min(sceneHeight / 550, 1.15);
-  const speed = 220 * scale;
-  const collisionClearance = 47 * scale;
-  const firstApproach = playerX + collisionClearance + speed * 1.35;
-  const spacing = getObstacleSpacing(speed);
-
-  return [sceneWidth * 0.2, firstApproach, firstApproach + spacing];
+  return [
+    sceneWidth * 0.18,
+    sceneWidth * 0.62,
+    sceneWidth * 1.08,
+    sceneWidth * 1.48,
+  ];
 }
 
 function getObstacleSpacing(speed) {
@@ -236,6 +236,7 @@ function updateGame(delta) {
     if (obstacle.x < -48 * obstacleScale) {
       const lastObstacleX = Math.max(...obstacles.map(({ x }) => x));
       obstacle.x = lastObstacleX + obstacleSpacing;
+      obstacle.variant = (obstacle.variant + 1) % 4;
       obstacle.passedPlayer = false;
       obstacle.hitThisPass = false;
     }
@@ -246,19 +247,15 @@ function updateGame(delta) {
 
 function updateCollisions(scale) {
   const groundY = sceneHeight * 0.94;
+  const playerHeight = isGrounded && isLyingDown ? 48 * scale : 96 * scale;
   const playerBounds = {
     left: playerX - 23 * scale,
     right: playerX + 23 * scale,
-    top: groundY - jumpHeight - 96 * scale,
+    top: groundY - jumpHeight - playerHeight,
     bottom: groundY - jumpHeight - 2 * scale,
   };
   for (const obstacle of obstacles) {
-    const obstacleBounds = {
-      left: obstacle.x - 24 * scale,
-      right: obstacle.x + 24 * scale,
-      top: groundY - 38 * scale,
-      bottom: groundY,
-    };
+    const obstacleBounds = getObstacleBounds(obstacle, groundY, scale);
     if (!obstacle.passedPlayer && obstacleBounds.right < playerBounds.left) {
       obstacle.passedPlayer = true;
       if (!obstacle.hitThisPass) {
@@ -291,7 +288,43 @@ function renderScene() {
     drawObstacle(obstacle, groundY, scale);
   }
   drawPlayerShadow(playerX, groundY, scale, jumpHeight);
-  drawPlayer(playerX, groundY - jumpHeight, scale, playerFacing);
+  drawPlayer(playerX, groundY - jumpHeight, scale, playerFacing, isLyingDown);
+}
+
+function getObstacleBounds(obstacle, groundY, scale) {
+  if (obstacle.variant === 1) {
+    return {
+      left: obstacle.x - 27 * scale,
+      right: obstacle.x + 27 * scale,
+      top: groundY - 50 * scale,
+      bottom: groundY,
+    };
+  }
+
+  if (obstacle.variant === 2) {
+    return {
+      left: obstacle.x - 23 * scale,
+      right: obstacle.x + 23 * scale,
+      top: groundY - 82 * scale,
+      bottom: groundY,
+    };
+  }
+
+  if (obstacle.variant === 3) {
+    return {
+      left: obstacle.x - 30 * scale,
+      right: obstacle.x + 30 * scale,
+      top: groundY - 126 * scale,
+      bottom: groundY - 86 * scale,
+    };
+  }
+
+  return {
+    left: obstacle.x - 25 * scale,
+    right: obstacle.x + 25 * scale,
+    top: groundY - 42 * scale,
+    bottom: groundY,
+  };
 }
 
 function drawObstacle(obstacle, groundY, scale) {
@@ -303,52 +336,101 @@ function drawObstacle(obstacle, groundY, scale) {
 
   context.fillStyle = "#0c112080";
   context.beginPath();
-  context.ellipse(0, 0, 26, 5, 0, 0, Math.PI * 2);
+  context.ellipse(0, 0, obstacle.variant === 3 ? 29 : 26, 5, 0, 0, Math.PI * 2);
   context.fill();
 
   if (obstacle.variant === 1) {
-    context.fillStyle = "#533d69";
+    context.translate(0, 0);
+    context.fillStyle = "#4c536e";
     context.beginPath();
-    context.moveTo(-20, -3);
-    context.lineTo(-14, -25);
-    context.lineTo(-5, -12);
-    context.lineTo(1, -37);
-    context.lineTo(9, -15);
-    context.lineTo(17, -29);
-    context.lineTo(23, -3);
-    context.closePath();
+    context.roundRect(-27, -50, 54, 48, 5);
     context.fill();
-    context.fillStyle = "#d58c9b";
-    context.beginPath();
-    context.moveTo(-14, -25);
-    context.lineTo(-5, -12);
-    context.lineTo(1, -37);
-    context.lineTo(-1, -12);
-    context.closePath();
-    context.fill();
-  } else {
-    context.fillStyle = obstacle.variant === 2 ? "#665044" : "#414b65";
-    context.beginPath();
-    context.moveTo(-23, -3);
-    context.lineTo(-19, -20);
-    context.lineTo(-10, -29);
-    context.lineTo(-2, -24);
-    context.lineTo(7, -33);
-    context.lineTo(19, -23);
-    context.lineTo(24, -6);
-    context.lineTo(18, -2);
-    context.closePath();
-    context.fill();
+    context.strokeStyle = "#98a8c7";
+    context.lineWidth = 3;
+    context.stroke();
 
-    context.strokeStyle = obstacle.variant === 2 ? "#f0ac70" : "#a8b4cf";
-    context.lineWidth = 2;
+    context.fillStyle = "#f1ae72";
+    context.fillRect(-18, -40, 36, 5);
+    context.fillStyle = "#20263d";
     context.beginPath();
-    context.moveTo(-7, -23);
-    context.lineTo(-2, -15);
-    context.lineTo(-8, -8);
-    context.moveTo(9, -24);
-    context.lineTo(5, -17);
-    context.lineTo(12, -11);
+    context.arc(-14, -22, 3.5, 0, Math.PI * 2);
+    context.arc(14, -22, 3.5, 0, Math.PI * 2);
+    context.fill();
+  } else if (obstacle.variant === 2) {
+    context.fillStyle = "#30384f";
+    context.beginPath();
+    context.moveTo(-23, -2);
+    context.lineTo(-23, -82);
+    context.lineTo(23, -82);
+    context.lineTo(23, -2);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "#9badd0";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(-16, -74);
+    context.lineTo(-16, -10);
+    context.moveTo(16, -74);
+    context.lineTo(16, -10);
+    context.moveTo(-16, -42);
+    context.lineTo(16, -42);
+    context.stroke();
+    context.fillStyle = "#d6a05f";
+    context.beginPath();
+    context.moveTo(-23, -82);
+    context.lineTo(-23, -94);
+    context.lineTo(-12, -82);
+    context.closePath();
+    context.fill();
+    context.beginPath();
+    context.moveTo(23, -82);
+    context.lineTo(23, -94);
+    context.lineTo(12, -82);
+    context.closePath();
+    context.fill();
+  } else if (obstacle.variant === 3) {
+    context.fillStyle = "#31374f";
+    context.beginPath();
+    context.moveTo(-30, -104);
+    context.quadraticCurveTo(-20, -128, 0, -126);
+    context.quadraticCurveTo(22, -128, 30, -104);
+    context.quadraticCurveTo(22, -84, 0, -86);
+    context.quadraticCurveTo(-22, -84, -30, -104);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#7ad1c7";
+    context.beginPath();
+    context.arc(-9, -105, 4, 0, Math.PI * 2);
+    context.arc(9, -105, 4, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#f0b477";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(-18, -84);
+    context.quadraticCurveTo(-27, -72, -36, -78);
+    context.moveTo(18, -84);
+    context.quadraticCurveTo(27, -72, 36, -78);
+    context.stroke();
+  } else {
+    context.fillStyle = "#5a4a63";
+    context.beginPath();
+    context.moveTo(-25, -3);
+    context.lineTo(-20, -24);
+    context.lineTo(-10, -12);
+    context.lineTo(-3, -42);
+    context.lineTo(7, -18);
+    context.lineTo(17, -31);
+    context.lineTo(25, -3);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "#dfa09b";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(-20, -24);
+    context.lineTo(-10, -12);
+    context.lineTo(-3, -42);
+    context.lineTo(7, -18);
+    context.lineTo(17, -31);
     context.stroke();
   }
 
@@ -368,10 +450,10 @@ function drawPlayerShadow(x, groundY, scale, height) {
   context.restore();
 }
 
-function drawPlayer(x, baseline, scale, facing) {
+function drawPlayer(x, baseline, scale, facing, lyingDown) {
   context.save();
   context.translate(x, baseline);
-  context.scale(scale * facing, scale);
+  context.scale(scale * facing * (lyingDown ? 1.35 : 1), scale * (lyingDown ? 0.5 : 1));
 
   context.fillStyle = "#303956";
   context.beginPath();
@@ -495,21 +577,32 @@ function handleKeyDown(event) {
   }
 
   event.preventDefault();
-  if ((event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") &&
-      !event.repeat && isGrounded) {
-    isGrounded = false;
-    jumpVelocity = 560 * Math.min(sceneHeight / 550, 1.15);
+  if (event.code === "ArrowDown" && isGrounded) {
+    isLyingDown = true;
+  }
+  if (!event.repeat && isGrounded) {
+    if (event.code === "KeyX") {
+      isGrounded = false;
+      jumpVelocity = 760 * Math.min(sceneHeight / 550, 1.15);
+    } else if (event.code === "Space" || event.code === "ArrowUp" || event.code === "KeyW") {
+      isGrounded = false;
+      jumpVelocity = 560 * Math.min(sceneHeight / 550, 1.15);
+    }
   }
   pressedKeys.add(event.code);
 }
 
 function handleKeyUp(event) {
   pressedKeys.delete(event.code);
+  if (event.code === "ArrowDown") {
+    isLyingDown = false;
+  }
 }
 
 function endGame() {
   isGameOver = true;
   pressedKeys.clear();
+  isLyingDown = false;
   finalScoreValue.textContent = String(score);
   gameOverScreen.hidden = false;
   restartButton.focus();
@@ -524,11 +617,14 @@ function restartGame() {
   jumpVelocity = 0;
   isGrounded = true;
   playerFacing = 1;
+  isLyingDown = false;
   pressedKeys.clear();
 
   const startingPositions = getStartingObstaclePositions();
+  const variants = [0, 1, 2, 3];
   for (let index = 0; index < obstacles.length; index += 1) {
     obstacles[index].x = startingPositions[index];
+    obstacles[index].variant = variants[index];
     obstacles[index].passedPlayer = index === 0;
     obstacles[index].hitThisPass = false;
   }
@@ -542,7 +638,10 @@ function restartGame() {
 restartButton.addEventListener("click", restartGame);
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
-window.addEventListener("blur", () => pressedKeys.clear());
+window.addEventListener("blur", () => {
+  pressedKeys.clear();
+  isLyingDown = false;
+});
 window.addEventListener("resize", drawScene);
 drawScene();
 window.requestAnimationFrame(renderFrame);
