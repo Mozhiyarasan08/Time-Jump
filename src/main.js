@@ -3,8 +3,8 @@ const scoreValue = document.querySelector("#score-value");
 const gameOverScreen = document.querySelector(".game-over");
 const finalScoreValue = document.querySelector("#final-score");
 const restartButton = document.querySelector(".restart-button");
-const thorButton = document.querySelector("#select-thor");
-const norseHeroButton = document.querySelector("#select-norse-hero");
+const characterButtons = [...document.querySelectorAll(".character-option")];
+const colorButtons = [...document.querySelectorAll(".color-option")];
 
 if (!(canvas instanceof HTMLCanvasElement)) {
   throw new Error("The scene canvas could not be found.");
@@ -26,8 +26,12 @@ if (!(restartButton instanceof HTMLButtonElement)) {
   throw new Error("The restart button could not be found.");
 }
 
-if (!(thorButton instanceof HTMLButtonElement) || !(norseHeroButton instanceof HTMLButtonElement)) {
+if (characterButtons.length !== 8 || characterButtons.some((button) => !(button instanceof HTMLButtonElement))) {
   throw new Error("The character selection controls could not be found.");
+}
+
+if (colorButtons.length !== 10 || colorButtons.some((button) => !(button instanceof HTMLButtonElement))) {
+  throw new Error("The color selection controls could not be found.");
 }
 
 const context = canvas.getContext("2d");
@@ -58,7 +62,18 @@ let isGrounded = true;
 let playerFacing = 1;
 let isLyingDown = false;
 let runAnimationTime = 0;
-let selectedCharacter = "thor";
+let selectedCharacter = "max";
+let selectedColor = "#ed4b5c";
+const characterStyles = {
+  max: { pants: "#34435c", pack: "#394c66", armor: "#3d7890", trim: "#e7bd69", skin: "#efb98e", hair: "#bd874b" },
+  lily: { pants: "#54445d", pack: "#765c77", armor: "#a86786", trim: "#f1c880", skin: "#efb98e", hair: "#5c3c4b" },
+  "shadow-ninja": { pants: "#262b40", pack: "#34364c", armor: "#333951", trim: "#d7d9e8", skin: "#c98f6c", hair: "#252333" },
+  leo: { pants: "#554331", pack: "#71503c", armor: "#b87838", trim: "#f1d176", skin: "#d49a6c", hair: "#4b3027" },
+  ryan: { pants: "#414256", pack: "#64523e", armor: "#586d4c", trim: "#d3b36b", skin: "#c98f6c", hair: "#322b3c" },
+  zoe: { pants: "#414256", pack: "#534267", armor: "#765b9a", trim: "#f1c880", skin: "#efb98e", hair: "#392c49" },
+  astro: { pants: "#33465c", pack: "#3c5466", armor: "#47788b", trim: "#d6e8f1", skin: "#c98f6c", hair: "#322b3c" },
+  melody: { pants: "#55435a", pack: "#62466b", armor: "#a15f8b", trim: "#f4d28a", skin: "#efb98e", hair: "#633b52" },
+};
 let lastFrameTime = 0;
 let hasInitializedPlayer = false;
 let obstacleLayoutWidth = 0;
@@ -330,6 +345,7 @@ function renderScene() {
     Math.abs(playerVelocityX) > 20 && isGrounded,
     runAnimationTime,
     selectedCharacter,
+    selectedColor,
   );
 }
 
@@ -671,27 +687,8 @@ function drawPlayerShadow(x, groundY, scale, height) {
   context.restore();
 }
 
-function drawPlayer(x, baseline, scale, facing, lyingDown, isRunning, animationTime, character) {
-  const isThor = character === "thor";
-  const colors = isThor
-    ? {
-      cape: "#a94350",
-      pants: "#34435c",
-      pack: "#394c66",
-      armor: "#3d7890",
-      trim: "#e7bd69",
-      skin: "#efb98e",
-      hair: "#bd874b",
-    }
-    : {
-      cape: "#8a6748",
-      pants: "#414256",
-      pack: "#64523e",
-      armor: "#586d4c",
-      trim: "#d3b36b",
-      skin: "#c98f6c",
-      hair: "#322b3c",
-    };
+function drawPlayer(x, baseline, scale, facing, lyingDown, isRunning, animationTime, character, color) {
+  const colors = { ...characterStyles[character], cape: color, armor: color };
   const stride = isRunning && !lyingDown ? Math.sin(animationTime) * 6 : 0;
   const armSwing = isRunning && !lyingDown ? Math.sin(animationTime) * 7 : 0;
   const bob = isRunning && !lyingDown ? Math.abs(Math.sin(animationTime)) * 2 : 0;
@@ -823,7 +820,7 @@ function drawPlayer(x, baseline, scale, facing, lyingDown, isRunning, animationT
   context.arc(2, -82, 1.1, 0, Math.PI * 2);
   context.fill();
 
-  if (isThor) {
+  if (character === "max") {
     context.strokeStyle = "#80563a";
     context.lineWidth = 4;
     context.beginPath();
@@ -837,6 +834,45 @@ function drawPlayer(x, baseline, scale, facing, lyingDown, isRunning, animationT
     context.roundRect(18 + armSwing, -62, 17, 12, 3);
     context.fill();
     context.stroke();
+  } else if (character === "shadow-ninja") {
+    context.fillStyle = colors.trim;
+    context.beginPath();
+    context.roundRect(-8, -80, 17, 5, 2);
+    context.fill();
+  } else if (character === "astro") {
+    context.strokeStyle = colors.trim;
+    context.lineWidth = 3;
+    context.beginPath();
+    context.arc(-1, -83, 12, Math.PI, Math.PI * 2);
+    context.lineTo(11, -78);
+    context.lineTo(-13, -78);
+    context.closePath();
+    context.stroke();
+  } else if (character === "lily" || character === "melody") {
+    context.fillStyle = colors.trim;
+    context.beginPath();
+    context.arc(-9, -91, 3, 0, Math.PI * 2);
+    context.arc(-5, -91, 3, 0, Math.PI * 2);
+    context.arc(-7, -94, 3, 0, Math.PI * 2);
+    context.arc(-7, -88, 3, 0, Math.PI * 2);
+    context.fill();
+  } else if (character === "leo") {
+    context.fillStyle = colors.trim;
+    context.beginPath();
+    context.moveTo(-8, -88);
+    context.lineTo(-12, -97);
+    context.lineTo(-3, -92);
+    context.lineTo(2, -98);
+    context.lineTo(4, -90);
+    context.closePath();
+    context.fill();
+  } else if (character === "zoe") {
+    context.fillStyle = colors.trim;
+    context.beginPath();
+    context.arc(-9, -92, 3, 0, Math.PI * 2);
+    context.arc(-3, -92, 3, 0, Math.PI * 2);
+    context.arc(-6, -89, 2, 0, Math.PI * 2);
+    context.fill();
   } else {
     context.fillStyle = "#76563d";
     context.strokeStyle = colors.trim;
@@ -856,8 +892,18 @@ function drawPlayer(x, baseline, scale, facing, lyingDown, isRunning, animationT
 
 function selectCharacter(character) {
   selectedCharacter = character;
-  thorButton.setAttribute("aria-pressed", String(character === "thor"));
-  norseHeroButton.setAttribute("aria-pressed", String(character === "norse"));
+  for (const button of characterButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.character === character));
+  }
+  renderScene();
+}
+
+function selectColor(color, value) {
+  selectedColor = value;
+  for (const button of colorButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.color === color));
+  }
+  renderScene();
 }
 
 function handleKeyDown(event) {
@@ -938,8 +984,36 @@ function restartGame() {
   renderScene();
 }
 
-thorButton.addEventListener("click", () => selectCharacter("thor"));
-norseHeroButton.addEventListener("click", () => selectCharacter("norse"));
+for (const button of characterButtons) {
+  const character = button.dataset.character;
+  if (!character) {
+    throw new Error("A character selection is missing its character value.");
+  }
+  button.addEventListener("click", () => selectCharacter(character));
+}
+
+const colorValues = {
+  red: "#ed4b5c",
+  white: "#f1f3fa",
+  black: "#242638",
+  pink: "#ec78ae",
+  violet: "#9b70e8",
+  sandal: "#c99a6e",
+  blue: "#4b8ff0",
+  orange: "#f18b45",
+  yellow: "#f1ca4c",
+  brown: "#8a5a3b",
+};
+
+for (const button of colorButtons) {
+  const color = button.dataset.color;
+  const value = color ? colorValues[color] : undefined;
+  if (!color || !value) {
+    throw new Error("A color selection has an unsupported color value.");
+  }
+  button.addEventListener("click", () => selectColor(color, value));
+}
+
 restartButton.addEventListener("click", restartGame);
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);

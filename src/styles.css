@@ -65,7 +65,7 @@ body {
 
 .title-content {
   width: min(100% - 40px, 760px);
-  margin-top: -12vh;
+  padding: 62px 0 92px;
   text-align: center;
   text-shadow: 0 3px 28px #080b19b3;
 }
@@ -80,7 +80,7 @@ body {
 
 h1 {
   margin: 0;
-  font-size: clamp(3.5rem, 12vw, 8rem);
+  font-size: clamp(3rem, 10vw, 6rem);
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 0.95;
@@ -92,55 +92,105 @@ h1 span {
 }
 
 .tagline {
-  margin: 24px 0 0;
+  margin: 14px 0 0;
   color: #e2dfeb;
   font-size: clamp(1rem, 2.8vw, 1.35rem);
   letter-spacing: 0.08em;
 }
 
+.selection-heading {
+  margin: 20px 0 10px;
+  color: #f5c99c;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.color-heading {
+  margin-top: 14px;
+}
+
 .character-select {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .character-option {
-  display: grid;
-  gap: 4px;
-  min-width: 142px;
-  padding: 10px 16px;
+  min-width: 0;
+  padding: 9px 6px;
   border: 1px solid #ffffff36;
-  border-radius: 12px;
+  border-radius: 9px;
   background: #10152ab8;
   color: #f4f6ff;
   cursor: pointer;
   font: inherit;
+  font-size: 0.82rem;
   font-weight: 700;
   transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 
-.character-option span {
-  color: #b7c1dc;
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
-}
-
-.character-option:hover {
+.character-option:hover,
+.color-option:hover {
   transform: translateY(-2px);
   border-color: #f4bc86;
 }
 
-.character-option[aria-pressed="true"] {
+.character-option[aria-pressed="true"],
+.color-option[aria-pressed="true"] {
   border-color: #f4bc86;
   background: #5b453bdb;
   box-shadow: 0 0 18px #f4bc8640;
 }
 
-.character-option:focus-visible {
+.character-option:focus-visible,
+.color-option:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
+
+.color-select {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.color-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid #ffffff36;
+  border-radius: 9px;
+  background: #10152ab8;
+  color: #f4f6ff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.color-option span {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border: 1px solid #ffffff80;
+  border-radius: 50%;
+  background: var(--swatch-color);
+}
+
+.color-option[data-color="red"] span { --swatch-color: #ed4b5c; }
+.color-option[data-color="white"] span { --swatch-color: #f1f3fa; }
+.color-option[data-color="black"] span { --swatch-color: #242638; }
+.color-option[data-color="pink"] span { --swatch-color: #ec78ae; }
+.color-option[data-color="violet"] span { --swatch-color: #9b70e8; }
+.color-option[data-color="sandal"] span { --swatch-color: #c99a6e; }
+.color-option[data-color="blue"] span { --swatch-color: #4b8ff0; }
+.color-option[data-color="orange"] span { --swatch-color: #f18b45; }
+.color-option[data-color="yellow"] span { --swatch-color: #f1ca4c; }
+.color-option[data-color="brown"] span { --swatch-color: #8a5a3b; }
 
 .controls-hint {
   position: absolute;
@@ -251,25 +301,27 @@ kbd {
 
 @media (max-height: 480px) {
   .title-content {
-    margin-top: -4vh;
+    padding: 48px 0 82px;
   }
 
   .eyebrow {
     margin-bottom: 10px;
   }
 
+  h1 {
+    font-size: clamp(2.5rem, 8vw, 4rem);
+  }
+
   .tagline {
-    margin-top: 14px;
+    margin-top: 8px;
   }
 
-  .character-select {
-    gap: 8px;
-    margin-top: 12px;
+  .selection-heading {
+    margin: 10px 0 6px;
   }
 
-  .character-option {
-    min-width: 120px;
-    padding: 7px 10px;
+  .color-heading {
+    margin-top: 8px;
   }
 
   .controls-hint {
@@ -290,12 +342,25 @@ kbd {
     font-size: 0.7rem;
   }
 
-  .character-select {
-    gap: 8px;
+  .title-content {
+    width: min(100% - 24px, 760px);
+    padding-top: 58px;
+    padding-bottom: 100px;
   }
 
   .character-option {
-    min-width: 0;
-    padding: 8px 12px;
+    padding: 8px 3px;
+    font-size: 0.72rem;
+  }
+
+  .color-select {
+    gap: 5px;
+  }
+
+  .color-option {
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 2px;
+    font-size: 0.62rem;
   }
 }
