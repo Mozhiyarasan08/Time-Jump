@@ -12,10 +12,10 @@ Open `index.html` in a modern web browser. The project has no build step or exte
 - Jump with `Space`, `W`, or the up arrow. The player follows a gravity-driven arc, lands back on the ground, and can jump again after landing.
 - High jump with `X` to reach taller obstacles.
 - Lie down with `↓` to reduce your height beneath flying obstacles.
-- Watch for the moving rocks and time shards crossing the ground. Touching one ends the run.
+- Watch for hazards crossing the ground. Touching one ends the run.
 - Earn a point each time an obstacle safely passes the player. The score is shown in the top-right corner.
 - Restart after a collision with the on-screen button, `R`, or `Enter`.
-- Dodge four obstacle types: ground spikes, boxes, tall walls, and flying drones.
+- Dodge eight obstacle types: ground spikes, boxes, tall walls, flying drones, bobbing saws, spinning blades, animated fire, and falling rocks.
 
 ## Project structure
 

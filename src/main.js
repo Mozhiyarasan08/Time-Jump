@@ -158,6 +158,10 @@ function drawScene() {
       obstacles.push({
         x: startingPositions[index],
         variant: variants[index],
+        elapsed: 0,
+        phase: index * 1.7,
+        fallStarted: false,
+        fallTime: 0,
         passedPlayer: index === 0,
         hitThisPass: false,
       });
@@ -236,9 +240,23 @@ function updateGame(delta) {
     if (obstacle.x < -48 * obstacleScale) {
       const lastObstacleX = Math.max(...obstacles.map(({ x }) => x));
       obstacle.x = lastObstacleX + obstacleSpacing;
-      obstacle.variant = (obstacle.variant + 1) % 4;
+      obstacle.variant = (obstacle.variant + 1) % 8;
+      obstacle.elapsed = 0;
+      obstacle.phase += 1.3;
+      obstacle.fallStarted = false;
+      obstacle.fallTime = 0;
       obstacle.passedPlayer = false;
       obstacle.hitThisPass = false;
+    }
+
+    obstacle.elapsed += delta;
+    if (obstacle.variant === 7) {
+      if (!obstacle.fallStarted && obstacle.x <= sceneWidth * 0.78) {
+        obstacle.fallStarted = true;
+      }
+      if (obstacle.fallStarted) {
+        obstacle.fallTime += delta;
+      }
     }
   }
 
@@ -292,6 +310,49 @@ function renderScene() {
 }
 
 function getObstacleBounds(obstacle, groundY, scale) {
+  if (obstacle.variant === 4) {
+    const centerY = groundY - 38 * scale +
+      Math.sin(obstacle.elapsed * 3.2 + obstacle.phase) * 16 * scale;
+    return {
+      left: obstacle.x - 26 * scale,
+      right: obstacle.x + 26 * scale,
+      top: centerY - 25 * scale,
+      bottom: centerY + 25 * scale,
+    };
+  }
+
+  if (obstacle.variant === 5) {
+    const centerY = groundY - 32 * scale;
+    return {
+      left: obstacle.x - 34 * scale,
+      right: obstacle.x + 34 * scale,
+      top: centerY - 34 * scale,
+      bottom: centerY + 34 * scale,
+    };
+  }
+
+  if (obstacle.variant === 6) {
+    return {
+      left: obstacle.x - 25 * scale,
+      right: obstacle.x + 25 * scale,
+      top: groundY - 68 * scale,
+      bottom: groundY,
+    };
+  }
+
+  if (obstacle.variant === 7) {
+    const fallProgress = obstacle.fallStarted
+      ? Math.min(obstacle.fallTime / 0.9, 1)
+      : 0;
+    const centerY = groundY - (170 - fallProgress * 130) * scale;
+    return {
+      left: obstacle.x - 25 * scale,
+      right: obstacle.x + 25 * scale,
+      top: centerY - 23 * scale,
+      bottom: centerY + 23 * scale,
+    };
+  }
+
   if (obstacle.variant === 1) {
     return {
       left: obstacle.x - 27 * scale,
@@ -329,6 +390,11 @@ function getObstacleBounds(obstacle, groundY, scale) {
 
 function drawObstacle(obstacle, groundY, scale) {
   const x = obstacle.x;
+
+  if (obstacle.variant >= 4) {
+    drawAnimatedObstacle(obstacle, groundY, scale);
+    return;
+  }
 
   context.save();
   context.translate(x, groundY);
@@ -432,6 +498,137 @@ function drawObstacle(obstacle, groundY, scale) {
     context.lineTo(7, -18);
     context.lineTo(17, -31);
     context.stroke();
+  }
+
+  context.restore();
+}
+
+function drawAnimatedObstacle(obstacle, groundY, scale) {
+  context.save();
+  context.translate(obstacle.x, groundY);
+  context.scale(scale, scale);
+
+  if (obstacle.variant === 4) {
+    const bob = Math.sin(obstacle.elapsed * 3.2 + obstacle.phase) * 16;
+    const centerY = -38 + bob;
+    context.fillStyle = "#0c112080";
+    context.beginPath();
+    context.ellipse(0, 0, 27, 5, 0, 0, Math.PI * 2);
+    context.fill();
+    context.save();
+    context.translate(0, centerY);
+    context.rotate(obstacle.elapsed * 3.5);
+    context.shadowColor = "#ff557a";
+    context.shadowBlur = 18;
+    context.fillStyle = "#fb5b78";
+    for (let tooth = 0; tooth < 12; tooth += 1) {
+      context.rotate(Math.PI / 6);
+      context.beginPath();
+      context.moveTo(-5, -17);
+      context.lineTo(0, -30);
+      context.lineTo(5, -17);
+      context.closePath();
+      context.fill();
+    }
+    context.shadowBlur = 0;
+    context.fillStyle = "#ffd1d8";
+    context.beginPath();
+    context.arc(0, 0, 19, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#b92f58";
+    context.beginPath();
+    context.arc(0, 0, 10, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#4a2946";
+    context.beginPath();
+    context.arc(0, 0, 4, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  } else if (obstacle.variant === 5) {
+    const centerY = -32;
+    context.fillStyle = "#0c112080";
+    context.beginPath();
+    context.ellipse(0, 0, 29, 5, 0, 0, Math.PI * 2);
+    context.fill();
+    context.save();
+    context.translate(0, centerY);
+    context.rotate(obstacle.elapsed * 2.4 + obstacle.phase);
+    context.shadowColor = "#aa78ff";
+    context.shadowBlur = 18;
+    context.fillStyle = "#a779ff";
+    context.beginPath();
+    context.roundRect(-8, -31, 16, 62, 7);
+    context.roundRect(-31, -8, 62, 16, 7);
+    context.fill();
+    context.fillStyle = "#f4eaff";
+    context.beginPath();
+    context.arc(0, 0, 9, 0, Math.PI * 2);
+    context.fill();
+    context.restore();
+  } else if (obstacle.variant === 6) {
+    const flicker = Math.sin(obstacle.elapsed * 13 + obstacle.phase);
+    const height = 60 + flicker * 7;
+    context.fillStyle = "#0c112080";
+    context.beginPath();
+    context.ellipse(0, 0, 27, 5, 0, 0, Math.PI * 2);
+    context.fill();
+    context.shadowColor = "#ff6b35";
+    context.shadowBlur = 22;
+    context.fillStyle = "#f04b36";
+    context.beginPath();
+    context.moveTo(-24, 0);
+    context.quadraticCurveTo(-31, -height * 0.52, -10, -height);
+    context.quadraticCurveTo(-8, -height * 0.57, 0, -height * 0.7);
+    context.quadraticCurveTo(8, -height * 1.05, 22, -height * 0.42);
+    context.quadraticCurveTo(31, -height * 0.18, 24, 0);
+    context.closePath();
+    context.fill();
+    context.shadowBlur = 0;
+    context.fillStyle = "#ffd45f";
+    context.beginPath();
+    context.moveTo(-13, 0);
+    context.quadraticCurveTo(-18, -height * 0.38, -4, -height * 0.72);
+    context.quadraticCurveTo(-2, -height * 0.4, 4, -height * 0.48);
+    context.quadraticCurveTo(15, -height * 0.34, 13, 0);
+    context.closePath();
+    context.fill();
+  } else {
+    const fallProgress = obstacle.fallStarted
+      ? Math.min(obstacle.fallTime / 0.9, 1)
+      : 0;
+    const centerY = -(170 - fallProgress * 130);
+    context.fillStyle = "#0c112080";
+    context.beginPath();
+    context.ellipse(0, 0, 29, 5, 0, 0, Math.PI * 2);
+    context.fill();
+    context.save();
+    context.translate(0, centerY);
+    context.rotate(Math.sin(obstacle.elapsed * 2 + obstacle.phase) * 0.12);
+    context.shadowColor = "#ffb84e";
+    context.shadowBlur = 16;
+    context.fillStyle = "#d27850";
+    context.beginPath();
+    context.moveTo(-23, -8);
+    context.lineTo(-18, -21);
+    context.lineTo(-5, -25);
+    context.lineTo(13, -20);
+    context.lineTo(24, -7);
+    context.lineTo(19, 14);
+    context.lineTo(4, 22);
+    context.lineTo(-15, 17);
+    context.closePath();
+    context.fill();
+    context.shadowBlur = 0;
+    context.strokeStyle = "#ffc17a";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(-12, -14);
+    context.lineTo(-4, -8);
+    context.lineTo(3, -17);
+    context.moveTo(6, 8);
+    context.lineTo(15, 2);
+    context.stroke();
+    context.restore();
   }
 
   context.restore();
@@ -625,6 +822,10 @@ function restartGame() {
   for (let index = 0; index < obstacles.length; index += 1) {
     obstacles[index].x = startingPositions[index];
     obstacles[index].variant = variants[index];
+    obstacles[index].elapsed = 0;
+    obstacles[index].phase = index * 1.7;
+    obstacles[index].fallStarted = false;
+    obstacles[index].fallTime = 0;
     obstacles[index].passedPlayer = index === 0;
     obstacles[index].hitThisPass = false;
   }
