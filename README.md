@@ -1,10 +1,22 @@
 # Time Jump
 
-A small browser-based time-jump game.
+A small browser-based time-jump game with Supabase player accounts and saved game data.
 
-## Run locally
+## Set up accounts and player data
 
-Open `index.html` in a modern web browser. The project has no build step or external dependencies.
+1. Create a Supabase project.
+2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL editor.
+3. Copy the project URL and the public anon/publishable key into `SUPABASE_URL` and `SUPABASE_ANON_KEY` in [`src/supabase-config.js`](./src/supabase-config.js). Never put a `service_role` key in browser code.
+4. Enable email/password sign-in in Supabase Auth and configure the allowed site/redirect URLs for where this game will be hosted.
+5. Serve the project over HTTP(S), then open `index.html`. The Supabase JavaScript client is loaded from esm.sh when configured.
+
+Supabase Auth handles password storage and sessions. Row-level security restricts profile, settings, progress, and score reads to the signed-in player. The `save_game_run` database function atomically records each run, updates totals, and saves the selected character and costume.
+
+Scores are submitted by the browser game, so database access is scoped to the authenticated player but score values are not cheat-proof. A competitive leaderboard would need server-side score validation.
+
+## Run locally without accounts
+
+The project has no build step. Without Supabase credentials, the game displays the account setup requirement instead of enabling sign-in or play.
 
 ## Controls
 
@@ -25,4 +37,7 @@ Open `index.html` in a modern web browser. The project has no build step or exte
 
 - `index.html` — application entry point
 - `src/main.js` — game startup code
+- `src/account.js` — registration, login, dashboard, and persistence
+- `src/supabase-config.js` — public Supabase project configuration
 - `src/styles.css` — page and game-stage styles
+- `supabase/schema.sql` — player tables, row-level security, and game-save function

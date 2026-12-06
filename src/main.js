@@ -1,3 +1,5 @@
+import { createAccountController } from "./account.js";
+
 const canvas = document.querySelector(".scene-canvas");
 const scoreValue = document.querySelector("#score-value");
 const scoreDisplay = document.querySelector(".score-display");
@@ -13,6 +15,7 @@ const gameHud = document.querySelector(".game-hud");
 const coinValue = document.querySelector("#coin-value");
 const shieldStatus = document.querySelector("#shield-status");
 const speedStatus = document.querySelector("#speed-status");
+const dailyHudStatus = document.querySelector("#daily-hud-status");
 const dailyChallengeDescription = document.querySelector("#daily-challenge-description");
 const dailyChallengeProgressValue = document.querySelector("#daily-challenge-progress");
 const characterButtons = [...document.querySelectorAll(".character-option")];
@@ -47,7 +50,8 @@ if (!(startButton instanceof HTMLButtonElement) || !(titleContent instanceof HTM
 }
 
 if (!(controlsHint instanceof HTMLElement) || !(coinValue instanceof HTMLElement) ||
-  !(shieldStatus instanceof HTMLElement) || !(speedStatus instanceof HTMLElement)) {
+  !(shieldStatus instanceof HTMLElement) || !(speedStatus instanceof HTMLElement) ||
+  !(dailyHudStatus instanceof HTMLElement)) {
   throw new Error("The in-game status displays could not be found.");
 }
 
@@ -116,8 +120,8 @@ let speedBoostRemaining = 0;
 let speedBoostMultiplier = 1;
 let dailyChallengeProgress = 0;
 let dailyBoostUnlocked = false;
-let coinSpawnTimer = 1.2;
-let powerUpSpawnTimer = 5;
+let coinSpawnTimer = 0.7;
+let powerUpSpawnTimer = 1;
 let nextPowerUpIndex = 0;
 const dailyChallengeTarget = 3 + (Math.floor(Date.now() / 86400000) % 3);
 const obstacles = [];
@@ -232,7 +236,7 @@ function drawScene() {
         phase: index * 1.7,
         fallStarted: false,
         fallTime: 0,
-        passedPlayer: index === 0,
+        passedPlayer: startingPositions[index] < playerX,
         hitThisPass: false,
       });
     }
@@ -352,7 +356,7 @@ function updateGame(delta) {
   powerUpSpawnTimer -= delta;
   if (powerUpSpawnTimer <= 0) {
     spawnPowerUp();
-    powerUpSpawnTimer = 8;
+    powerUpSpawnTimer = 5;
   }
 
   updatePickups(delta, obstacleSpeed, obstacleScale);
@@ -361,10 +365,12 @@ function updateGame(delta) {
 
 function spawnCoinTrail(scale) {
   const heights = [54, 82, 110, 82, 54];
+  const hasCoinsInPlay = pickups.some((pickup) => pickup.type === "coin");
+  const startX = coins === 0 && !hasCoinsInPlay ? playerX + 150 * scale : sceneWidth;
   for (let index = 0; index < heights.length; index += 1) {
     pickups.push({
       type: "coin",
-      x: sceneWidth + index * 44 * scale,
+      x: startX + index * 44 * scale,
       height: heights[index],
       elapsed: 0,
     });
@@ -373,9 +379,10 @@ function spawnCoinTrail(scale) {
 
 function spawnPowerUp() {
   const types = ["shield", "speed", "bonus"];
+  const scale = Math.min(sceneHeight / 550, 1.15);
   pickups.push({
     type: types[nextPowerUpIndex % types.length],
-    x: sceneWidth + 40,
+    x: nextPowerUpIndex === 0 ? playerX + 130 * scale : sceneWidth + 40,
     height: 74,
     elapsed: 0,
   });
@@ -436,6 +443,9 @@ function updateHud() {
   speedStatus.textContent = speedBoostRemaining > 0
     ? `Level ${dailyBoostUnlocked ? 2 : 1} · ${Math.ceil(speedBoostRemaining)}s`
     : "Normal";
+  dailyHudStatus.textContent = dailyBoostUnlocked
+    ? "Complete"
+    : `${dailyChallengeProgress}/${dailyChallengeTarget} coins`;
   dailyChallengeDescription.textContent = dailyBoostUnlocked
     ? "Complete — level 2 speed boost activated!"
     : `Collect ${dailyChallengeTarget} coins in one run to activate a level 2 speed boost.`;
@@ -455,6 +465,7 @@ function getPlayerBounds(scale) {
 
 function updateCollisions(scale) {
   const playerBounds = getPlayerBounds(scale);
+  const groundY = sceneHeight * 0.94;
   for (const obstacle of obstacles) {
     const obstacleBounds = getObstacleBounds(obstacle, groundY, scale);
     if (!obstacle.passedPlayer && obstacleBounds.right < playerBounds.left) {
@@ -1137,18 +1148,24 @@ function drawPlayer(x, baseline, scale, facing, lyingDown, isRunning, animationT
   context.restore();
 }
 
-function selectCharacter(character) {
+function selectCharacter(character, persist = true) {
   selectedCharacter = character;
   for (const button of characterButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.character === character));
   }
+  if (persist) {
+    void account.savePlayerSettings({ character, costume: selectedColor });
+  }
   renderScene();
 }
 
-function selectColor(color, value) {
+function selectColor(color, value, persist = true) {
   selectedColor = value;
   for (const button of colorButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.color === color));
+  }
+  if (persist) {
+    void account.savePlayerSettings({ character: selectedCharacter, costume: value });
   }
   renderScene();
 }
@@ -1199,6 +1216,12 @@ function endGame() {
   isLyingDown = false;
   finalScoreValue.textContent = String(score);
   finalCoinValue.textContent = String(coins);
+  void account.saveGameRun({
+    score,
+    coins,
+    character: selectedCharacter,
+    costume: selectedColor,
+  });
   gameOverScreen.hidden = false;
   restartButton.focus();
 }
@@ -1212,8 +1235,8 @@ function resetRun() {
   shieldUsed = false;
   speedBoostRemaining = 0;
   speedBoostMultiplier = 1;
-  coinSpawnTimer = 1.2;
-  powerUpSpawnTimer = 5;
+  coinSpawnTimer = 0.7;
+  powerUpSpawnTimer = 1;
   nextPowerUpIndex = 0;
   scoreValue.textContent = "0";
   pickups.length = 0;
@@ -1237,7 +1260,7 @@ function resetRun() {
     obstacles[index].phase = index * 1.7;
     obstacles[index].fallStarted = false;
     obstacles[index].fallTime = 0;
-    obstacles[index].passedPlayer = index === 0;
+    obstacles[index].passedPlayer = startingPositions[index] < playerX;
     obstacles[index].hitThisPass = false;
   }
 
@@ -1324,6 +1347,18 @@ for (const button of colorButtons) {
   }
   button.addEventListener("click", () => selectColor(color, value));
 }
+
+const account = createAccountController({
+  onSettingsLoaded: ({ character, costume }) => {
+    if (character) {
+      selectCharacter(character, false);
+    }
+    const colorEntry = Object.entries(colorValues).find(([, value]) => value === costume);
+    if (colorEntry) {
+      selectColor(colorEntry[0], costume, false);
+    }
+  },
+});
 
 restartButton.addEventListener("click", restartGame);
 changeHeroButton.addEventListener("click", returnToSetup);

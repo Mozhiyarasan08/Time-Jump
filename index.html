@@ -18,11 +18,55 @@
         <p>Coins <span id="coin-value">0</span></p>
         <p>Shield <span id="shield-status">Not active</span></p>
         <p>Speed <span id="speed-status">Normal</span></p>
+        <p>Daily <span id="daily-hud-status">0 coins</span></p>
       </section>
-      <section class="title-content" aria-labelledby="game-title">
+      <section class="account-panel" id="account-panel" aria-labelledby="account-title">
+        <p class="eyebrow">Your next adventure starts here</p>
+        <h1 id="account-title">TIME <span>JUMP</span></h1>
+        <div class="account-card">
+          <div class="account-tabs" role="group" aria-label="Account options">
+            <button class="account-tab" id="show-login" type="button" aria-pressed="true">Log in</button>
+            <button class="account-tab" id="show-register" type="button" aria-pressed="false">Create account</button>
+          </div>
+          <form id="login-form" class="account-form">
+            <label for="login-email">Email</label>
+            <input id="login-email" name="email" type="email" autocomplete="email" required>
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+            <button class="account-submit" type="submit">Log in</button>
+          </form>
+          <form id="register-form" class="account-form" hidden>
+            <label for="register-name">Player name</label>
+            <input id="register-name" name="name" type="text" autocomplete="nickname" minlength="2" maxlength="24" required>
+            <label for="register-email">Email</label>
+            <input id="register-email" name="email" type="email" autocomplete="email" required>
+            <label for="register-password">Password <span>(at least 10 characters)</span></label>
+            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+            <button class="account-submit" type="submit">Create account</button>
+          </form>
+          <p class="account-message" id="account-message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+      <section class="title-content" aria-labelledby="game-title" hidden>
         <p class="eyebrow">Every moment leads somewhere</p>
         <h1 id="game-title">TIME <span>JUMP</span></h1>
         <p class="tagline">Step beyond the present.</p>
+        <section class="player-dashboard" aria-label="Player dashboard">
+          <div>
+            <p class="dashboard-label">Player</p>
+            <p class="dashboard-name" id="player-name">Player</p>
+            <p class="dashboard-email" id="player-email"></p>
+          </div>
+          <div class="dashboard-stats">
+            <p>Best score <strong id="best-score">0</strong></p>
+            <p>Total coins <strong id="total-coins">0</strong></p>
+            <p>Runs <strong id="runs-played">0</strong></p>
+          </div>
+          <button class="account-signout" id="signout-button" type="button">Log out</button>
+          <p class="account-message dashboard-message" id="dashboard-message" role="status" aria-live="polite"></p>
+          <p class="dashboard-label score-list-label">High scores</p>
+          <ol class="high-score-list" id="high-score-list" aria-label="Top player scores"></ol>
+        </section>
         <div class="setup-panel">
           <h2 class="selection-heading">Choose your hero</h2>
           <div class="character-select" role="group" aria-label="Choose your hero">
