@@ -26,19 +26,21 @@ The project has no build step. Without Supabase credentials, the game displays t
 - Lie down with `↓` to reduce your height beneath flying obstacles.
 - Choose Max, Lily, Shadow Ninja, Leo, Ryan, Zoe, Astro, or Melody and one of ten outfit colors before pressing **Start Game**. These choices are locked during a run; use **Change Hero** after a collision to return to setup.
 - Running movement animates the character's arms, legs, and body.
+- Each run starts at a gentler pace and ramps up to normal speed over 15 seconds.
 - Watch for hazards crossing the ground. Touching one ends the run.
 - Collect floating coins for coins and points. The daily challenge asks you to collect a date-based goal of 3–5 coins in one run; completing it activates a faster, level 2 speed boost.
-- Collect a shield to absorb one obstacle collision, a speed pickup to increase movement and obstacle speed for five seconds, or a bonus pickup for ten points.
+- Collect a shield to become translucent and pass through obstacles for 15 seconds, a speed pickup to increase movement and obstacle speed for five seconds, or a bonus pickup for ten points.
 - Earn a point each time an obstacle safely passes the player. The score and power-up status appear during the run.
 - Restart after a collision with the on-screen button, `R`, or `Enter`.
 - Dodge eight obstacle types: ground spikes, boxes, tall walls, flying drones, bobbing saws, spinning blades, animated fire, and falling rocks.
-- Game music plays during a run; jumps and collisions have sound effects. Open **Audio** to mute, adjust the volume slider, or use the `−`/`+` buttons. The audio preference is saved in this browser.
+- Game audio includes music plus jump, landing, running, coin, shield, speed, collision, game-over, menu, character-selection, and start cues. Open **Audio** and select **Test sound** to check playback. Volume defaults to 100%; adjust the slider or use the `−`/`+` buttons as needed. Mute and volume preferences are saved in this browser.
 
 ## Project structure
 
 - `index.html` — application entry point
 - `src/main.js` — game startup code
 - `src/audio.js` — synthesized game music, sound effects, and audio controls
+- `sounds/effects.js` — procedural sound-effect definitions
 - `src/account.js` — registration, login, dashboard, and persistence
 - `src/supabase-config.js` — public Supabase project configuration
 - `src/styles.css` — page and game-stage styles

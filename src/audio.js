@@ -1,4 +1,7 @@
+import { soundEffects } from "../sounds/effects.js";
+
 const muteButton = document.querySelector("#audio-mute");
+const testSoundButton = document.querySelector("#audio-test");
 const volumeSlider = document.querySelector("#audio-volume");
 const volumeDownButton = document.querySelector("#audio-volume-down");
 const volumeUpButton = document.querySelector("#audio-volume-up");
@@ -7,6 +10,7 @@ const settingsKey = "time-jump-audio-settings";
 
 for (const [name, element] of Object.entries({
   muteButton,
+  testSoundButton,
   volumeSlider,
   volumeDownButton,
   volumeUpButton,
@@ -14,7 +18,8 @@ for (const [name, element] of Object.entries({
 })) {
   const expectedType = name === "volumeSlider"
     ? HTMLInputElement
-    : name === "volumeDownButton" || name === "volumeUpButton" || name === "muteButton"
+    : name === "volumeDownButton" || name === "volumeUpButton" ||
+        name === "muteButton" || name === "testSoundButton"
       ? HTMLButtonElement
       : HTMLElement;
   if (!(element instanceof expectedType)) {
@@ -22,7 +27,7 @@ for (const [name, element] of Object.entries({
   }
 }
 
-let volume = 0.4;
+let volume = 1;
 let isMuted = false;
 let audioContext = null;
 let masterGain = null;
@@ -113,7 +118,7 @@ function getAudioContext() {
     musicGain.connect(masterGain);
     masterGain.connect(audioContext.destination);
     masterGain.gain.value = isAudioMuted() ? 0 : volume;
-    musicGain.gain.value = 0.34;
+    musicGain.gain.value = 0.85;
     return audioContext;
   } catch (error) {
     showAudioStatus(`Could not start game audio: ${error.message}`, true);
@@ -160,9 +165,9 @@ function playMusicStep() {
   const melody = [261.63, 392, 329.63, 523.25, 440, 349.23, 293.66, 392];
   const bass = [130.81, 0, 196, 0, 164.81, 0, 146.83, 0];
   const step = musicStep % melody.length;
-  playTone(musicGain, melody[step], melody[step] * 1.005, 0.28, "sine", 0.055);
+  playTone(musicGain, melody[step], melody[step] * 1.005, 0.28, "sine", 0.12);
   if (bass[step] > 0) {
-    playTone(musicGain, bass[step], bass[step] * 0.99, 0.42, "triangle", 0.035);
+    playTone(musicGain, bass[step], bass[step] * 0.99, 0.42, "triangle", 0.07);
   }
   musicStep += 1;
 }
@@ -187,10 +192,50 @@ function stopMusic() {
   }
 }
 
+function playTestSound() {
+  if (isAudioMuted()) {
+    showAudioStatus("Unmute audio to hear the test sound.");
+    return;
+  }
+
+  playEffect("test");
+  showAudioStatus("Playing test sound...");
+}
+
+function playEffect(name) {
+  const tones = soundEffects[name];
+  if (!tones) {
+    throw new Error(`The ${name} audio effect is not defined.`);
+  }
+  if (!resumeAudio() || isAudioMuted()) {
+    return;
+  }
+
+  for (const tone of tones) {
+    const playToneAtTime = () => {
+      playTone(
+        effectsGain,
+        tone.frequency,
+        tone.endFrequency,
+        tone.duration,
+        tone.type,
+        tone.peak,
+      );
+    };
+    if (tone.delay) {
+      window.setTimeout(playToneAtTime, tone.delay);
+    } else {
+      playToneAtTime();
+    }
+  }
+}
+
+testSoundButton.addEventListener("click", playTestSound);
+
 muteButton.addEventListener("click", () => {
   if (isAudioMuted()) {
     if (volume === 0) {
-      volume = 0.4;
+      volume = 1;
     }
     isMuted = false;
   } else {
@@ -218,12 +263,17 @@ loadSettings();
 updateControls();
 
 export const gameAudio = {
-  playJump() {
-    playTone(effectsGain, 420, 820, 0.16, "triangle", 0.16);
-  },
-  playCollision() {
-    playTone(effectsGain, 220, 72, 0.42, "sawtooth", 0.22);
-  },
+  playJump: () => playEffect("jump"),
+  playLanding: () => playEffect("landing"),
+  playRunning: () => playEffect("running"),
+  playCoin: () => playEffect("coin"),
+  playShield: () => playEffect("shield"),
+  playSpeed: () => playEffect("speed"),
+  playCollision: () => playEffect("collision"),
+  playGameOver: () => playEffect("gameOver"),
+  playMenu: () => playEffect("menu"),
+  playCharacter: () => playEffect("character"),
+  playStart: () => playEffect("start"),
   startMusic,
   stopMusic,
 };

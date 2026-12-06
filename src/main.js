@@ -117,12 +117,16 @@ let isGameStarted = false;
 let coins = 0;
 let shieldActive = false;
 let shieldUsed = false;
+let shieldRemaining = 0;
 let speedBoostRemaining = 0;
 let speedBoostMultiplier = 1;
+let runElapsed = 0;
+let runSpeedMultiplier = 0.55;
+let runStepTimer = 0;
 let dailyChallengeProgress = 0;
 let dailyBoostUnlocked = false;
 let coinSpawnTimer = 0.7;
-let powerUpSpawnTimer = 1;
+let powerUpSpawnTimer = 0.4;
 let nextPowerUpIndex = 0;
 const dailyChallengeTarget = 3 + (Math.floor(Date.now() / 86400000) % 3);
 const obstacles = [];
@@ -272,6 +276,21 @@ function renderFrame(timestamp = 0) {
 }
 
 function updateGame(delta) {
+  runElapsed += delta;
+  runSpeedMultiplier = Math.min(1, 0.55 + runElapsed * 0.03);
+  if (shieldRemaining > 0) {
+    const previousShieldSecond = Math.ceil(shieldRemaining);
+    shieldRemaining = Math.max(0, shieldRemaining - delta);
+    const remainingShieldSecond = Math.ceil(shieldRemaining);
+    if (remainingShieldSecond !== previousShieldSecond) {
+      if (shieldRemaining === 0) {
+        shieldActive = false;
+        shieldUsed = true;
+      }
+      updateHud();
+    }
+  }
+
   if (speedBoostRemaining > 0) {
     speedBoostRemaining = Math.max(0, speedBoostRemaining - delta);
     if (speedBoostRemaining === 0) {
@@ -279,13 +298,21 @@ function updateGame(delta) {
     }
     updateHud();
   }
+  if (speedBoostRemaining === 0) {
+    const speedLabel = runSpeedMultiplier < 1
+      ? `Warming up · ${Math.round(runSpeedMultiplier * 100)}%`
+      : "Normal";
+    if (speedStatus.textContent !== speedLabel) {
+      speedStatus.textContent = speedLabel;
+    }
+  }
 
   const scale = Math.min(sceneHeight / 550, 1.15);
   const moveDirection =
     Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
     Number(pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"));
-  const maxSpeed = 260 * scale * speedBoostMultiplier;
-  const acceleration = 1600 * scale * speedBoostMultiplier;
+  const maxSpeed = 260 * scale * runSpeedMultiplier * speedBoostMultiplier;
+  const acceleration = 1600 * scale * runSpeedMultiplier * speedBoostMultiplier;
   const friction = 1800 * scale;
 
   if (moveDirection !== 0) {
@@ -300,6 +327,13 @@ function updateGame(delta) {
 
   if (Math.abs(playerVelocityX) > 20 && isGrounded && !isLyingDown) {
     runAnimationTime += delta * (6 + Math.min(Math.abs(playerVelocityX) / maxSpeed, 1) * 2);
+    runStepTimer += delta;
+    if (runStepTimer >= 0.34) {
+      runStepTimer -= 0.34;
+      gameAudio.playRunning();
+    }
+  } else {
+    runStepTimer = 0;
   }
 
   playerX += playerVelocityX * delta;
@@ -317,11 +351,12 @@ function updateGame(delta) {
       jumpVelocity = 0;
       isGrounded = true;
       jumpsRemaining = 2;
+      gameAudio.playLanding();
     }
   }
 
   const obstacleScale = Math.min(sceneHeight / 550, 1.15);
-  const obstacleSpeed = 220 * obstacleScale * speedBoostMultiplier;
+  const obstacleSpeed = 220 * obstacleScale * runSpeedMultiplier * speedBoostMultiplier;
   const obstacleSpacing = getObstacleSpacing(obstacleSpeed);
   for (const obstacle of obstacles) {
     obstacle.x -= obstacleSpeed * delta;
@@ -383,7 +418,7 @@ function spawnPowerUp() {
   const scale = Math.min(sceneHeight / 550, 1.15);
   pickups.push({
     type: types[nextPowerUpIndex % types.length],
-    x: nextPowerUpIndex === 0 ? playerX + 130 * scale : sceneWidth + 40,
+    x: nextPowerUpIndex === 0 ? playerX + 60 * scale : sceneWidth + 40,
     height: 74,
     elapsed: 0,
   });
@@ -416,6 +451,7 @@ function updatePickups(delta, speed, scale) {
 
 function collectPickup(type) {
   if (type === "coin") {
+    gameAudio.playCoin();
     coins += 1;
     score += 1;
     dailyChallengeProgress += 1;
@@ -427,10 +463,14 @@ function collectPickup(type) {
   } else if (type === "shield") {
     shieldActive = true;
     shieldUsed = false;
+    shieldRemaining = 15;
+    gameAudio.playShield();
   } else if (type === "speed") {
     speedBoostMultiplier = Math.max(speedBoostMultiplier, 1.6);
     speedBoostRemaining = Math.max(speedBoostRemaining, 5);
+    gameAudio.playSpeed();
   } else if (type === "bonus") {
+    gameAudio.playCoin();
     score += 10;
   }
 
@@ -440,10 +480,14 @@ function collectPickup(type) {
 
 function updateHud() {
   coinValue.textContent = String(coins);
-  shieldStatus.textContent = shieldActive ? "Ready" : shieldUsed ? "Used" : "Not active";
+  shieldStatus.textContent = shieldActive
+    ? `Invisible · ${Math.ceil(shieldRemaining)}s`
+    : shieldUsed ? "Expired" : "Not active";
   speedStatus.textContent = speedBoostRemaining > 0
     ? `Level ${dailyBoostUnlocked ? 2 : 1} · ${Math.ceil(speedBoostRemaining)}s`
-    : "Normal";
+    : isGameStarted && runSpeedMultiplier < 1
+      ? `Warming up · ${Math.round(runSpeedMultiplier * 100)}%`
+      : "Normal";
   dailyHudStatus.textContent = dailyBoostUnlocked
     ? "Complete"
     : `${dailyChallengeProgress}/${dailyChallengeTarget} coins`;
@@ -486,13 +530,12 @@ function updateCollisions(scale) {
       continue;
     }
 
+    const isFirstCollision = !obstacle.hitThisPass;
     obstacle.hitThisPass = true;
+    if (isFirstCollision) {
+      gameAudio.playCollision();
+    }
     if (shieldActive) {
-      shieldActive = false;
-      shieldUsed = true;
-      obstacle.passedPlayer = true;
-      obstacle.x = playerBounds.left - (obstacleBounds.right - obstacle.x) - 1;
-      updateHud();
       continue;
     }
     endGame();
@@ -512,6 +555,8 @@ function renderScene() {
     drawPickup(pickup, groundY, scale);
   }
   drawPlayerShadow(playerX, groundY, scale, jumpHeight);
+  context.save();
+  context.globalAlpha = shieldActive ? 0.2 : 1;
   drawPlayer(
     playerX,
     groundY - jumpHeight,
@@ -523,6 +568,7 @@ function renderScene() {
     selectedCharacter,
     selectedColor,
   );
+  context.restore();
   if (shieldActive) {
     context.save();
     context.strokeStyle = "#8ee4ff";
@@ -1155,6 +1201,7 @@ function selectCharacter(character, persist = true) {
     button.setAttribute("aria-pressed", String(button.dataset.character === character));
   }
   if (persist) {
+    gameAudio.playCharacter();
     void account.savePlayerSettings({ character, costume: selectedColor });
   }
   renderScene();
@@ -1166,6 +1213,7 @@ function selectColor(color, value, persist = true) {
     button.setAttribute("aria-pressed", String(button.dataset.color === color));
   }
   if (persist) {
+    gameAudio.playMenu();
     void account.savePlayerSettings({ character: selectedCharacter, costume: value });
   }
   renderScene();
@@ -1214,7 +1262,7 @@ function handleKeyUp(event) {
 
 function endGame() {
   isGameOver = true;
-  gameAudio.playCollision();
+  gameAudio.playGameOver();
   gameAudio.stopMusic();
   pressedKeys.clear();
   isLyingDown = false;
@@ -1237,10 +1285,14 @@ function resetRun() {
   dailyBoostUnlocked = false;
   shieldActive = false;
   shieldUsed = false;
+  shieldRemaining = 0;
   speedBoostRemaining = 0;
   speedBoostMultiplier = 1;
+  runElapsed = 0;
+  runSpeedMultiplier = 0.55;
+  runStepTimer = 0;
   coinSpawnTimer = 0.7;
-  powerUpSpawnTimer = 1;
+  powerUpSpawnTimer = 0.4;
   nextPowerUpIndex = 0;
   scoreValue.textContent = "0";
   pickups.length = 0;
@@ -1278,7 +1330,9 @@ function startGame() {
 
   resetRun();
   gameAudio.startMusic();
+  gameAudio.playStart();
   isGameStarted = true;
+  updateHud();
   titleContent.hidden = true;
   scoreDisplay.hidden = false;
   gameHud.hidden = false;
@@ -1296,6 +1350,7 @@ function startGame() {
 
 function returnToSetup() {
   gameAudio.stopMusic();
+  gameAudio.playMenu();
   resetRun();
   isGameStarted = false;
   isGameOver = false;
@@ -1318,6 +1373,7 @@ function returnToSetup() {
 function restartGame() {
   resetRun();
   gameAudio.startMusic();
+  gameAudio.playStart();
   isGameStarted = true;
   isGameOver = false;
   gameOverScreen.hidden = true;
