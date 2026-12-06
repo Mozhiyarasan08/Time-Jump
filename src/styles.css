@@ -57,8 +57,41 @@ body {
   text-transform: uppercase;
 }
 
+.score-display[hidden],
+.game-hud[hidden],
+.title-content[hidden],
+.controls-hint[hidden] {
+  display: none;
+}
+
 .score-display span {
   margin-left: 5px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-hud {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #ffffff36;
+  border-radius: 14px;
+  background: #10152a99;
+  color: #c4cce1;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.game-hud p {
+  margin: 0;
+}
+
+.game-hud span {
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
@@ -192,6 +225,50 @@ h1 span {
 .color-option[data-color="yellow"] span { --swatch-color: #f1ca4c; }
 .color-option[data-color="brown"] span { --swatch-color: #8a5a3b; }
 
+.daily-challenge {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 10px;
+  color: #c4cce1;
+  font-size: 0.78rem;
+}
+
+.challenge-progress {
+  color: #f5c99c;
+  font-weight: 700;
+}
+
+.start-button,
+.change-hero-button {
+  padding: 11px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4bc86;
+  color: #1c2034;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.start-button:hover,
+.change-hero-button:hover {
+  transform: translateY(-2px);
+  background: #ffd2a5;
+}
+
+.start-button:focus-visible,
+.change-hero-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+.start-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+  transform: none;
+}
+
 .controls-hint {
   position: absolute;
   right: 20px;
@@ -278,6 +355,18 @@ h1 span {
   background: #ffd2a5;
 }
 
+.change-hero-button {
+  display: block;
+  margin: 12px auto 0;
+  border: 1px solid #ffffff30;
+  background: transparent;
+  color: #f4f6ff;
+}
+
+.change-hero-button:hover {
+  background: #ffffff16;
+}
+
 .restart-button:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 4px;
@@ -324,6 +413,16 @@ kbd {
     margin-top: 8px;
   }
 
+  .title-content {
+    padding-top: 40px;
+    padding-bottom: 36px;
+  }
+
+  .daily-challenge {
+    margin: 8px 0;
+    font-size: 0.7rem;
+  }
+
   .controls-hint {
     bottom: 10px;
   }
@@ -334,6 +433,14 @@ kbd {
     top: 12px;
     right: 12px;
     font-size: 0.75rem;
+  }
+
+  .game-hud {
+    top: 12px;
+    left: 12px;
+    gap: 4px;
+    padding: 7px 9px;
+    font-size: 0.68rem;
   }
 
   .controls-hint {

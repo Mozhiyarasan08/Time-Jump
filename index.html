@@ -11,39 +11,51 @@
   <body>
     <main class="title-screen">
       <canvas class="scene-canvas" aria-hidden="true"></canvas>
-      <p class="score-display" aria-live="polite">
+      <p class="score-display" aria-live="polite" hidden>
         Score <span id="score-value">0</span>
       </p>
+      <section class="game-hud" aria-label="Run status" hidden>
+        <p>Coins <span id="coin-value">0</span></p>
+        <p>Shield <span id="shield-status">Not active</span></p>
+        <p>Speed <span id="speed-status">Normal</span></p>
+      </section>
       <section class="title-content" aria-labelledby="game-title">
         <p class="eyebrow">Every moment leads somewhere</p>
         <h1 id="game-title">TIME <span>JUMP</span></h1>
         <p class="tagline">Step beyond the present.</p>
-        <h2 class="selection-heading">Choose your hero</h2>
-        <div class="character-select" role="group" aria-label="Choose your hero">
-          <button class="character-option" type="button" data-character="max" aria-pressed="true">Max</button>
-          <button class="character-option" type="button" data-character="lily" aria-pressed="false">Lily</button>
-          <button class="character-option" type="button" data-character="shadow-ninja" aria-pressed="false">Shadow Ninja</button>
-          <button class="character-option" type="button" data-character="leo" aria-pressed="false">Leo</button>
-          <button class="character-option" type="button" data-character="ryan" aria-pressed="false">Ryan</button>
-          <button class="character-option" type="button" data-character="zoe" aria-pressed="false">Zoe</button>
-          <button class="character-option" type="button" data-character="astro" aria-pressed="false">Astro</button>
-          <button class="character-option" type="button" data-character="melody" aria-pressed="false">Melody</button>
-        </div>
-        <h2 class="selection-heading color-heading">Choose a color</h2>
-        <div class="color-select" role="group" aria-label="Choose your character's color">
-          <button class="color-option" type="button" data-color="red" aria-pressed="true"><span></span>Red</button>
-          <button class="color-option" type="button" data-color="white" aria-pressed="false"><span></span>White</button>
-          <button class="color-option" type="button" data-color="black" aria-pressed="false"><span></span>Black</button>
-          <button class="color-option" type="button" data-color="pink" aria-pressed="false"><span></span>Pink</button>
-          <button class="color-option" type="button" data-color="violet" aria-pressed="false"><span></span>Violet</button>
-          <button class="color-option" type="button" data-color="sandal" aria-pressed="false"><span></span>Sandal</button>
-          <button class="color-option" type="button" data-color="blue" aria-pressed="false"><span></span>Blue</button>
-          <button class="color-option" type="button" data-color="orange" aria-pressed="false"><span></span>Orange</button>
-          <button class="color-option" type="button" data-color="yellow" aria-pressed="false"><span></span>Yellow</button>
-          <button class="color-option" type="button" data-color="brown" aria-pressed="false"><span></span>Brown</button>
+        <div class="setup-panel">
+          <h2 class="selection-heading">Choose your hero</h2>
+          <div class="character-select" role="group" aria-label="Choose your hero">
+            <button class="character-option" type="button" data-character="max" aria-pressed="true">Max</button>
+            <button class="character-option" type="button" data-character="lily" aria-pressed="false">Lily</button>
+            <button class="character-option" type="button" data-character="shadow-ninja" aria-pressed="false">Shadow Ninja</button>
+            <button class="character-option" type="button" data-character="leo" aria-pressed="false">Leo</button>
+            <button class="character-option" type="button" data-character="ryan" aria-pressed="false">Ryan</button>
+            <button class="character-option" type="button" data-character="zoe" aria-pressed="false">Zoe</button>
+            <button class="character-option" type="button" data-character="astro" aria-pressed="false">Astro</button>
+            <button class="character-option" type="button" data-character="melody" aria-pressed="false">Melody</button>
+          </div>
+          <h2 class="selection-heading color-heading">Choose a color</h2>
+          <div class="color-select" role="group" aria-label="Choose your character's color">
+            <button class="color-option" type="button" data-color="red" aria-pressed="true"><span></span>Red</button>
+            <button class="color-option" type="button" data-color="white" aria-pressed="false"><span></span>White</button>
+            <button class="color-option" type="button" data-color="black" aria-pressed="false"><span></span>Black</button>
+            <button class="color-option" type="button" data-color="pink" aria-pressed="false"><span></span>Pink</button>
+            <button class="color-option" type="button" data-color="violet" aria-pressed="false"><span></span>Violet</button>
+            <button class="color-option" type="button" data-color="sandal" aria-pressed="false"><span></span>Sandal</button>
+            <button class="color-option" type="button" data-color="blue" aria-pressed="false"><span></span>Blue</button>
+            <button class="color-option" type="button" data-color="orange" aria-pressed="false"><span></span>Orange</button>
+            <button class="color-option" type="button" data-color="yellow" aria-pressed="false"><span></span>Yellow</button>
+            <button class="color-option" type="button" data-color="brown" aria-pressed="false"><span></span>Brown</button>
+          </div>
+          <p class="daily-challenge">
+            Daily challenge: <span id="daily-challenge-description">Collect coins to unlock a level 2 speed boost.</span>
+            <span class="challenge-progress" id="daily-challenge-progress">0 coins</span>
+          </p>
+          <button class="start-button" id="start-button" type="button">Start Game</button>
         </div>
       </section>
-      <p class="controls-hint">
+      <p class="controls-hint" hidden>
         <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> Move</span>
         <span><kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd> Jump twice</span>
         <span><kbd>X</kbd> High Jump</span>
@@ -53,8 +65,9 @@
         <div class="game-over-card">
           <p class="eyebrow">The journey ends here</p>
           <h2 id="game-over-title">Game Over</h2>
-          <p class="final-score">Score <span id="final-score">0</span></p>
+          <p class="final-score">Score <span id="final-score">0</span> · Coins <span id="final-coins">0</span></p>
           <button class="restart-button" type="button">Play Again</button>
+          <button class="change-hero-button" type="button">Change Hero</button>
           <p class="restart-hint">or press <kbd>R</kbd> to restart</p>
         </div>
       </section>

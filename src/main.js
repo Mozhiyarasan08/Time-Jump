@@ -1,8 +1,20 @@
 const canvas = document.querySelector(".scene-canvas");
 const scoreValue = document.querySelector("#score-value");
+const scoreDisplay = document.querySelector(".score-display");
 const gameOverScreen = document.querySelector(".game-over");
 const finalScoreValue = document.querySelector("#final-score");
+const finalCoinValue = document.querySelector("#final-coins");
 const restartButton = document.querySelector(".restart-button");
+const changeHeroButton = document.querySelector(".change-hero-button");
+const startButton = document.querySelector("#start-button");
+const titleContent = document.querySelector(".title-content");
+const controlsHint = document.querySelector(".controls-hint");
+const gameHud = document.querySelector(".game-hud");
+const coinValue = document.querySelector("#coin-value");
+const shieldStatus = document.querySelector("#shield-status");
+const speedStatus = document.querySelector("#speed-status");
+const dailyChallengeDescription = document.querySelector("#daily-challenge-description");
+const dailyChallengeProgressValue = document.querySelector("#daily-challenge-progress");
 const characterButtons = [...document.querySelectorAll(".character-option")];
 const colorButtons = [...document.querySelectorAll(".color-option")];
 
@@ -14,16 +26,33 @@ if (!(scoreValue instanceof HTMLElement)) {
   throw new Error("The score display could not be found.");
 }
 
+if (!(scoreDisplay instanceof HTMLElement) || !(gameHud instanceof HTMLElement)) {
+  throw new Error("The game status displays could not be found.");
+}
+
 if (!(gameOverScreen instanceof HTMLElement)) {
   throw new Error("The game-over screen could not be found.");
 }
 
-if (!(finalScoreValue instanceof HTMLElement)) {
-  throw new Error("The final score display could not be found.");
+if (!(finalScoreValue instanceof HTMLElement) || !(finalCoinValue instanceof HTMLElement)) {
+  throw new Error("The final score displays could not be found.");
 }
 
-if (!(restartButton instanceof HTMLButtonElement)) {
-  throw new Error("The restart button could not be found.");
+if (!(restartButton instanceof HTMLButtonElement) || !(changeHeroButton instanceof HTMLButtonElement)) {
+  throw new Error("The game-over controls could not be found.");
+}
+
+if (!(startButton instanceof HTMLButtonElement) || !(titleContent instanceof HTMLElement)) {
+  throw new Error("The game setup controls could not be found.");
+}
+
+if (!(controlsHint instanceof HTMLElement) || !(coinValue instanceof HTMLElement) ||
+  !(shieldStatus instanceof HTMLElement) || !(speedStatus instanceof HTMLElement)) {
+  throw new Error("The in-game status displays could not be found.");
+}
+
+if (!(dailyChallengeDescription instanceof HTMLElement) || !(dailyChallengeProgressValue instanceof HTMLElement)) {
+  throw new Error("The daily challenge display could not be found.");
 }
 
 if (characterButtons.length !== 8 || characterButtons.some((button) => !(button instanceof HTMLButtonElement))) {
@@ -79,7 +108,20 @@ let hasInitializedPlayer = false;
 let obstacleLayoutWidth = 0;
 let score = 0;
 let isGameOver = false;
+let isGameStarted = false;
+let coins = 0;
+let shieldActive = false;
+let shieldUsed = false;
+let speedBoostRemaining = 0;
+let speedBoostMultiplier = 1;
+let dailyChallengeProgress = 0;
+let dailyBoostUnlocked = false;
+let coinSpawnTimer = 1.2;
+let powerUpSpawnTimer = 5;
+let nextPowerUpIndex = 0;
+const dailyChallengeTarget = 3 + (Math.floor(Date.now() / 86400000) % 3);
 const obstacles = [];
+const pickups = [];
 
 function drawScene() {
   const { width, height } = canvas.getBoundingClientRect();
@@ -172,6 +214,9 @@ function drawScene() {
     for (const obstacle of obstacles) {
       obstacle.x *= resizeRatio;
     }
+    for (const pickup of pickups) {
+      pickup.x *= resizeRatio;
+    }
   }
 
   const playerMargin = 24 * Math.min(height / 550, 1.15);
@@ -213,7 +258,7 @@ function renderFrame(timestamp = 0) {
   const delta = Math.min((timestamp - lastFrameTime) / 1000, 1 / 30);
   lastFrameTime = timestamp;
 
-  if (!isGameOver) {
+  if (isGameStarted && !isGameOver) {
     updateGame(delta);
   }
 
@@ -222,12 +267,20 @@ function renderFrame(timestamp = 0) {
 }
 
 function updateGame(delta) {
+  if (speedBoostRemaining > 0) {
+    speedBoostRemaining = Math.max(0, speedBoostRemaining - delta);
+    if (speedBoostRemaining === 0) {
+      speedBoostMultiplier = 1;
+    }
+    updateHud();
+  }
+
   const scale = Math.min(sceneHeight / 550, 1.15);
   const moveDirection =
     Number(pressedKeys.has("ArrowRight") || pressedKeys.has("KeyD")) -
     Number(pressedKeys.has("ArrowLeft") || pressedKeys.has("KeyA"));
-  const maxSpeed = 260 * scale;
-  const acceleration = 1600 * scale;
+  const maxSpeed = 260 * scale * speedBoostMultiplier;
+  const acceleration = 1600 * scale * speedBoostMultiplier;
   const friction = 1800 * scale;
 
   if (moveDirection !== 0) {
@@ -263,7 +316,7 @@ function updateGame(delta) {
   }
 
   const obstacleScale = Math.min(sceneHeight / 550, 1.15);
-  const obstacleSpeed = 220 * obstacleScale;
+  const obstacleSpeed = 220 * obstacleScale * speedBoostMultiplier;
   const obstacleSpacing = getObstacleSpacing(obstacleSpeed);
   for (const obstacle of obstacles) {
     obstacle.x -= obstacleSpeed * delta;
@@ -290,18 +343,118 @@ function updateGame(delta) {
     }
   }
 
+  coinSpawnTimer -= delta;
+  if (coinSpawnTimer <= 0) {
+    spawnCoinTrail(obstacleScale);
+    coinSpawnTimer = 4.5;
+  }
+
+  powerUpSpawnTimer -= delta;
+  if (powerUpSpawnTimer <= 0) {
+    spawnPowerUp();
+    powerUpSpawnTimer = 8;
+  }
+
+  updatePickups(delta, obstacleSpeed, obstacleScale);
   updateCollisions(obstacleScale);
 }
 
-function updateCollisions(scale) {
+function spawnCoinTrail(scale) {
+  const heights = [54, 82, 110, 82, 54];
+  for (let index = 0; index < heights.length; index += 1) {
+    pickups.push({
+      type: "coin",
+      x: sceneWidth + index * 44 * scale,
+      height: heights[index],
+      elapsed: 0,
+    });
+  }
+}
+
+function spawnPowerUp() {
+  const types = ["shield", "speed", "bonus"];
+  pickups.push({
+    type: types[nextPowerUpIndex % types.length],
+    x: sceneWidth + 40,
+    height: 74,
+    elapsed: 0,
+  });
+  nextPowerUpIndex += 1;
+}
+
+function updatePickups(delta, speed, scale) {
+  const playerBounds = getPlayerBounds(scale);
+  const groundY = sceneHeight * 0.94;
+
+  for (let index = pickups.length - 1; index >= 0; index -= 1) {
+    const pickup = pickups[index];
+    pickup.x -= speed * delta;
+    pickup.elapsed += delta;
+    const centerY = groundY - pickup.height * scale;
+    const radius = (pickup.type === "coin" ? 11 : 16) * scale;
+    const overlaps = playerBounds.left < pickup.x + radius &&
+      playerBounds.right > pickup.x - radius &&
+      playerBounds.top < centerY + radius &&
+      playerBounds.bottom > centerY - radius;
+
+    if (overlaps) {
+      pickups.splice(index, 1);
+      collectPickup(pickup.type);
+    } else if (pickup.x < -radius) {
+      pickups.splice(index, 1);
+    }
+  }
+}
+
+function collectPickup(type) {
+  if (type === "coin") {
+    coins += 1;
+    score += 1;
+    dailyChallengeProgress += 1;
+    if (!dailyBoostUnlocked && dailyChallengeProgress >= dailyChallengeTarget) {
+      dailyBoostUnlocked = true;
+      speedBoostMultiplier = 2;
+      speedBoostRemaining = Math.max(speedBoostRemaining, 8);
+    }
+  } else if (type === "shield") {
+    shieldActive = true;
+    shieldUsed = false;
+  } else if (type === "speed") {
+    speedBoostMultiplier = Math.max(speedBoostMultiplier, 1.6);
+    speedBoostRemaining = Math.max(speedBoostRemaining, 5);
+  } else if (type === "bonus") {
+    score += 10;
+  }
+
+  scoreValue.textContent = String(score);
+  updateHud();
+}
+
+function updateHud() {
+  coinValue.textContent = String(coins);
+  shieldStatus.textContent = shieldActive ? "Ready" : shieldUsed ? "Used" : "Not active";
+  speedStatus.textContent = speedBoostRemaining > 0
+    ? `Level ${dailyBoostUnlocked ? 2 : 1} · ${Math.ceil(speedBoostRemaining)}s`
+    : "Normal";
+  dailyChallengeDescription.textContent = dailyBoostUnlocked
+    ? "Complete — level 2 speed boost activated!"
+    : `Collect ${dailyChallengeTarget} coins in one run to activate a level 2 speed boost.`;
+  dailyChallengeProgressValue.textContent = `${Math.min(dailyChallengeProgress, dailyChallengeTarget)}/${dailyChallengeTarget} coins`;
+}
+
+function getPlayerBounds(scale) {
   const groundY = sceneHeight * 0.94;
   const playerHeight = isGrounded && isLyingDown ? 48 * scale : 96 * scale;
-  const playerBounds = {
+  return {
     left: playerX - 23 * scale,
     right: playerX + 23 * scale,
     top: groundY - jumpHeight - playerHeight,
     bottom: groundY - jumpHeight - 2 * scale,
   };
+}
+
+function updateCollisions(scale) {
+  const playerBounds = getPlayerBounds(scale);
   for (const obstacle of obstacles) {
     const obstacleBounds = getObstacleBounds(obstacle, groundY, scale);
     if (!obstacle.passedPlayer && obstacleBounds.right < playerBounds.left) {
@@ -322,6 +475,14 @@ function updateCollisions(scale) {
     }
 
     obstacle.hitThisPass = true;
+    if (shieldActive) {
+      shieldActive = false;
+      shieldUsed = true;
+      obstacle.passedPlayer = true;
+      obstacle.x = playerBounds.left - (obstacleBounds.right - obstacle.x) - 1;
+      updateHud();
+      continue;
+    }
     endGame();
     return;
   }
@@ -335,6 +496,9 @@ function renderScene() {
   for (const obstacle of obstacles) {
     drawObstacle(obstacle, groundY, scale);
   }
+  for (const pickup of pickups) {
+    drawPickup(pickup, groundY, scale);
+  }
   drawPlayerShadow(playerX, groundY, scale, jumpHeight);
   drawPlayer(
     playerX,
@@ -347,6 +511,89 @@ function renderScene() {
     selectedCharacter,
     selectedColor,
   );
+  if (shieldActive) {
+    context.save();
+    context.strokeStyle = "#8ee4ff";
+    context.lineWidth = 3 * scale;
+    context.shadowColor = "#65d8ff";
+    context.shadowBlur = 18 * scale;
+    context.beginPath();
+    context.arc(playerX, groundY - jumpHeight - 48 * scale, 34 * scale, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+}
+
+function drawPickup(pickup, groundY, scale) {
+  const y = groundY - pickup.height * scale + Math.sin(pickup.elapsed * 4) * 4 * scale;
+  const colors = {
+    coin: "#ffd85e",
+    shield: "#71d7ff",
+    speed: "#ff9c54",
+    bonus: "#be8bff",
+  };
+
+  context.save();
+  context.translate(pickup.x, y);
+  context.scale(scale, scale);
+  context.shadowColor = colors[pickup.type];
+  context.shadowBlur = 14;
+  context.fillStyle = colors[pickup.type];
+  context.strokeStyle = "#fff4d6";
+  context.lineWidth = 2;
+
+  if (pickup.type === "coin") {
+    context.beginPath();
+    context.arc(0, 0, 10, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.shadowBlur = 0;
+    context.strokeStyle = "#a76b25";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.ellipse(0, 0, 3, 7, 0, 0, Math.PI * 2);
+    context.stroke();
+  } else if (pickup.type === "shield") {
+    context.beginPath();
+    context.moveTo(0, -14);
+    context.lineTo(12, -9);
+    context.lineTo(10, 5);
+    context.lineTo(0, 14);
+    context.lineTo(-10, 5);
+    context.lineTo(-12, -9);
+    context.closePath();
+    context.fill();
+    context.stroke();
+  } else if (pickup.type === "speed") {
+    context.beginPath();
+    context.moveTo(2, -15);
+    context.lineTo(-9, 2);
+    context.lineTo(-1, 2);
+    context.lineTo(-4, 15);
+    context.lineTo(9, -3);
+    context.lineTo(1, -3);
+    context.closePath();
+    context.fill();
+    context.stroke();
+  } else {
+    context.beginPath();
+    for (let point = 0; point < 10; point += 1) {
+      const angle = -Math.PI / 2 + point * Math.PI / 5;
+      const radius = point % 2 === 0 ? 14 : 6;
+      const x = Math.cos(angle) * radius;
+      const yOffset = Math.sin(angle) * radius;
+      if (point === 0) {
+        context.moveTo(x, yOffset);
+      } else {
+        context.lineTo(x, yOffset);
+      }
+    }
+    context.closePath();
+    context.fill();
+    context.stroke();
+  }
+
+  context.restore();
 }
 
 function getObstacleBounds(obstacle, groundY, scale) {
@@ -907,6 +1154,10 @@ function selectColor(color, value) {
 }
 
 function handleKeyDown(event) {
+  if (!isGameStarted) {
+    return;
+  }
+
   if (isGameOver) {
     const isRestartKey = event.code === "KeyR" ||
       (event.code === "Enter" && event.target !== restartButton);
@@ -947,13 +1198,25 @@ function endGame() {
   pressedKeys.clear();
   isLyingDown = false;
   finalScoreValue.textContent = String(score);
+  finalCoinValue.textContent = String(coins);
   gameOverScreen.hidden = false;
   restartButton.focus();
 }
 
-function restartGame() {
+function resetRun() {
   score = 0;
+  coins = 0;
+  dailyChallengeProgress = 0;
+  dailyBoostUnlocked = false;
+  shieldActive = false;
+  shieldUsed = false;
+  speedBoostRemaining = 0;
+  speedBoostMultiplier = 1;
+  coinSpawnTimer = 1.2;
+  powerUpSpawnTimer = 5;
+  nextPowerUpIndex = 0;
   scoreValue.textContent = "0";
+  pickups.length = 0;
   playerX = sceneWidth * 0.74;
   playerVelocityX = 0;
   jumpHeight = 0;
@@ -978,6 +1241,54 @@ function restartGame() {
     obstacles[index].hitThisPass = false;
   }
 
+  updateHud();
+}
+
+function startGame() {
+  if (isGameStarted) {
+    return;
+  }
+
+  resetRun();
+  isGameStarted = true;
+  titleContent.hidden = true;
+  scoreDisplay.hidden = false;
+  gameHud.hidden = false;
+  controlsHint.hidden = false;
+  startButton.disabled = true;
+  for (const button of characterButtons) {
+    button.disabled = true;
+  }
+  for (const button of colorButtons) {
+    button.disabled = true;
+  }
+  startButton.blur();
+  renderScene();
+}
+
+function returnToSetup() {
+  resetRun();
+  isGameStarted = false;
+  isGameOver = false;
+  gameOverScreen.hidden = true;
+  titleContent.hidden = false;
+  scoreDisplay.hidden = true;
+  gameHud.hidden = true;
+  controlsHint.hidden = true;
+  startButton.disabled = false;
+  for (const button of characterButtons) {
+    button.disabled = false;
+  }
+  for (const button of colorButtons) {
+    button.disabled = false;
+  }
+  changeHeroButton.blur();
+  renderScene();
+}
+
+function restartGame() {
+  resetRun();
+  isGameStarted = true;
   isGameOver = false;
   gameOverScreen.hidden = true;
   restartButton.blur();
@@ -1015,6 +1326,8 @@ for (const button of colorButtons) {
 }
 
 restartButton.addEventListener("click", restartGame);
+changeHeroButton.addEventListener("click", returnToSetup);
+startButton.addEventListener("click", startGame);
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
 window.addEventListener("blur", () => {
@@ -1022,5 +1335,6 @@ window.addEventListener("blur", () => {
   isLyingDown = false;
 });
 window.addEventListener("resize", drawScene);
+updateHud();
 drawScene();
 window.requestAnimationFrame(renderFrame);
